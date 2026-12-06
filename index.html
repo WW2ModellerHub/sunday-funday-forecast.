@@ -2655,7 +2655,7 @@ function tableData(target){
  if(target==='v10Playoff'&&model){
   const rows=[['Team','Current record','Projected rank','Current-squad effect','Playoff chance']];
   const squadActive=model.squadSignal?.ready&&el('modelMode')?.value!=='legacy';
-  teams.map((t,i)=>({t,i,p:model.playoff[i]/model.sims,rank:model.projReg[i]})).sort((a,b)=>a.rank-b.rank)
+  teams.map((t,i)=>({t,i,p:model.playoff[i]/model.sims,rank:model.projReg[i]})).sort((a,b)=>b.p-a.p||a.rank-b.rank)
    .forEach(x=>{const adjustment=Number(model.teamEstimates?.[x.i]?.squadAdjustment)||0;rows.push([x.t.name,x.t.w+'–'+x.t.l,ord(x.rank),squadActive?(adjustment>=0?'+':'')+fmt(adjustment,1)+' pts/wk':'Unavailable',hqPct(x.p)]);});
   return rows;
  }
@@ -3539,9 +3539,9 @@ function v10RenderSpotlight(){
 function v10RenderPlayoff(){
  const root=el('v10Playoff');if(!root)return;if(!model){root.innerHTML='<p class="v10-muted">Run the forecast to calculate the playoff race.</p>';return}
  const active=model.squadSignal?.ready&&el('modelMode')?.value!=='legacy';
- const rows=teams.map((t,i)=>({t,i,p:model.playoff[i]/model.sims,rank:model.projReg[i]})).sort((a,b)=>a.rank-b.rank);
+ const rows=teams.map((t,i)=>({t,i,p:model.playoff[i]/model.sims,rank:model.projReg[i]})).sort((a,b)=>b.p-a.p||a.rank-b.rank);
  root.innerHTML='<div class="fc-bars">'+rows.map((x,n)=>{const estimate=model.teamEstimates?.[x.i],adjust=Number(estimate?.squadAdjustment)||0,squad=active&&estimate?.squadProjection!=null?' · squad '+(adjust>=0?'+':'')+fmt(adjust,1)+' pts/wk':'',title=model.champ[x.i]/model.sims;
-  return (n===4?'<div class="fc-cut"><span>Playoff line · top four qualify</span></div>':'')+'<div data-tid="'+x.t.id+'" class="fc-row'+(n<4?' in':'')+'" title="'+safe(x.t.name)+': '+pct(x.p)+' to make the playoffs, '+pct(title)+' to win the title"><div class="fc-name"><b>'+(n+1)+' · '+safe(x.t.name)+'</b><small>'+x.t.w+'–'+x.t.l+(x.t.ties?'–'+x.t.ties:'')+' · projected '+ord(x.rank)+squad+'</small>'+fxWinsNeededHtml(x.i)+'</div><div class="fc-track"><i data-k="po" data-v="'+x.p+'" style="width:'+fmt(x.p*100,1)+'%"></i></div><strong data-k="po" data-v="'+x.p+'" data-fmt="int" data-delta="1">'+hqPct(x.p)+'</strong><small class="fc-title">🏆 '+hqPct(title)+'</small></div>';}).join('')+'</div>';
+  return (n===4?'<div class="fc-cut"><span>Playoff line · top four qualify</span></div>':'')+'<div data-tid="'+x.t.id+'" class="fc-row'+(n<4?' in':'')+'" title="'+safe(x.t.name)+': '+pct(x.p)+' to make the playoffs, '+pct(title)+' to win the title"><div class="fc-name"><b>'+(n+1)+' · '+safe(x.t.name)+'</b><small>'+x.t.w+'–'+x.t.l+(x.t.ties?'–'+x.t.ties:'')+' · projected '+ord(x.rank)+squad+'</small>'+fxWinsNeededHtml(x.i)+'</div><div class="fc-track"><i data-k="po" data-v="'+x.p+'" style="width:'+fmt(x.p*100,1)+'%"></i></div><strong data-k="po" data-v="'+x.p+'" data-fmt="int" data-delta="1">'+hqPct(x.p)+'</strong><small class="fc-title">🏆 '+hqPct(title)+'</small></div>';}).join('')+'</div><p class="fx-note">Ordered by playoff chance. “Projected” is where a team finishes on average wins, so two close teams can swap: the points-for tiebreak can make one more likely to get in despite fewer average wins.</p>';
  const stamp=el('v10PlayoffStamp');if(stamp)stamp.textContent=(model.liveTeams?'● LIVE WEEK '+model.liveWk+' · ':'')+(active?'CURRENT SQUAD + ':'BASE MODEL · ')+(source==='sleeper'?'SLEEPER + ':'CACHED + ')+model.sims.toLocaleString('en-GB')+' SIMS';
  const method=el('v10PlayoffMethod');if(method)method.textContent=active?'Record and completed scores stay fixed. Future strength adds a capped '+Math.round((model.squadSignal.weight||0)*100)+'% current-roster best-lineup blend from Sleeper Weeks '+model.squadSignal.weeks.join(', ')+' ('+fmt(model.squadSignal.leagueCoverage*100,0)+'% mapped; '+model.squadSignal.imputedSlots+' low-end slots imputed).':el('modelMode')?.value==='legacy'?'Legacy mode is selected, so these odds use the PF/Max PF base model without a current-squad blend.':'Current-squad coverage is incomplete, so these odds retain the PF/Max PF season model without inventing player projections.';
 }
@@ -4005,7 +4005,7 @@ function fxShareLuck(){
 /* Share card for the Live playoff picture. */
 function fxSharePlayoff(){
  if(!model){showCopyToast('Run the forecast first');return}
- const rows=teams.map((t,i)=>({t,i,p:model.playoff[i]/model.sims,ch:model.champ[i]/model.sims,rank:model.projReg[i]})).sort((a,b)=>a.rank-b.rank);
+ const rows=teams.map((t,i)=>({t,i,p:model.playoff[i]/model.sims,ch:model.champ[i]/model.sims,rank:model.projReg[i]})).sort((a,b)=>b.p-a.p||a.rank-b.rank);
  const W=1080,rowH=112,top=250,H=top+rows.length*rowH+60+110,{c,x}=fxCanvas(W,H);
  fxText(x,'SUNDAY FUNDAY',60,86,{size:28,weight:900,color:'#24e7c5',spacing:6});fxText(x,'Live playoff picture',60,150,{size:58,weight:1000});
  fxText(x,(model.liveTeams?'● LIVE · Week '+model.liveWk+' in progress':'After Week '+completedWeeks)+' · '+model.sims.toLocaleString('en-GB')+' simulated seasons · top four qualify',60,192,{size:24,weight:700,color:model.liveTeams?'#ffb3bd':'#8fb0c4'});
