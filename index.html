@@ -2019,7 +2019,7 @@ function simulate(opts={}){
  function inverse(order){const arr=[];order.forEach((x,i)=>arr[x]=i+1);return arr;}
  const quantile=(hist,q)=>{let run=0;for(let k=0;k<hist.length;k++){run+=hist[k];if(run>=q*sims)return k}return hist.length-1};
  const winLo=winHist.map(h=>quantile(h,.1)),winHi=winHist.map(h=>quantile(h,.9));
- return {liveWk:liveWeek?.wk||0,liveTeams:liveWeek?.n||0,winHist,poHist,winLo,winHi,regHist,sims,finish,playoff,toilet,champ,last,expWins,expPF,expFinish,cur:inverse(currentOrder()),projReg:inverse(regOrder),projFinal:inverse(finalOrder),strength,sigma,regression:cfg.regK,maxSignal:cfg.maxSignal,teamEstimates:adaptive.estimates.map(e=>({baseMu:e.baseMu,mu:e.mu,squadProjection:e.squadProjection,squadAdjustment:e.squadAdjustment,squadWeight:e.squadWeight})),squadSignal:adaptive.stats.squadSignal||seasonSquadSignal};
+ return {liveWk:liveWeek?.wk||0,liveTeams:liveWeek?.n||0,livePending:liveWeek?Object.values(liveWeek.byIdx).reduce((t,x)=>t+(x.pending||0),0):0,winHist,poHist,winLo,winHi,regHist,sims,finish,playoff,toilet,champ,last,expWins,expPF,expFinish,cur:inverse(currentOrder()),projReg:inverse(regOrder),projFinal:inverse(finalOrder),strength,sigma,regression:cfg.regK,maxSignal:cfg.maxSignal,teamEstimates:adaptive.estimates.map(e=>({baseMu:e.baseMu,mu:e.mu,squadProjection:e.squadProjection,squadAdjustment:e.squadAdjustment,squadWeight:e.squadWeight})),squadSignal:adaptive.stats.squadSignal||seasonSquadSignal};
 }
 
 function startSimulation(){
@@ -2047,7 +2047,7 @@ function updateForecastFreshness(){
   target.textContent='Waiting for the current Sleeper standings. The saved Week 4 example is not a live projection.';
  }else if(model?.liveTeams){
   target.className='statusline ok';
-  target.textContent='● LIVE · Week '+model.liveWk+' in progress: '+model.liveTeams+' of '+teams.length+' teams’ live scores included · updated '+new Date(model.liveAt||Date.now()).toLocaleTimeString('en-GB')+(diag?.missing?.length?' · not yet included: '+diag.missing.join(', '):'')+'. Unstarted matchups use season form.';
+  target.textContent='● LIVE · Week '+model.liveWk+' in progress: '+model.liveTeams+' of '+teams.length+' teams’ live scores included'+(model.livePending?' (incl. '+fmt(model.livePending,1)+' pts not yet credited by Sleeper)':'')+' · updated '+new Date(model.liveAt||Date.now()).toLocaleTimeString('en-GB')+(diag?.missing?.length?' · not yet included: '+diag.missing.join(', '):'')+'. Unstarted matchups use season form.';
  }else if(diag?.reason){
   target.className='statusline warn';
   target.textContent='Week '+diag.wk+' is in progress, but live scores aren’t in the forecast yet: '+diag.reason+'. Odds use season form until then.';
@@ -3025,8 +3025,11 @@ function liveTeamForecast(teamName,w){
   fraction=clamp(fraction,0,1);const playerNow=Number(entry?.players_points?.[String(p.id)]),residual=p.pos==='DEF'&&game&&rzIsLive(game)&&Number.isFinite(playerNow)?fraction*(points-playerNow):points*fraction,weight=Math.max(Math.abs(points),1);remaining+=residual;totalWeight+=weight;remainingWeight+=weight*fraction;
  }
  const stateCoverage=projected?mapped/projected:1;if(started&&stateCoverage<.8)return {ready:false,stateCoverage};
- const expectedFinal=started?current+remaining:base.mu,idx=teams.findIndex(t=>t.name===teamName),ratio=totalWeight?clamp(remainingWeight/totalWeight,0,1):0;
- return {ready:true,ratio,current,expectedFinal,remaining,unresolved:remainingWeight>0,sd:remainingWeight>0?Math.max(1,(model?.sigma?.[idx]||22)*Math.sqrt(ratio)):0,started,active,finished,stateCoverage,base};
+ // Points ESPN's box score shows but Sleeper hasn't credited yet (fresh summaries only; only ever adds).
+ let pending=0;for(const p of starters){if(!p?.nfl||p.empty)continue;const g=rzNFLGameForTeam(p.nfl);if(!g||!(rzIsLive(g)||rzState(g).includes('FINAL')))continue;const det=rzDetailCache[g.id];if(!det||Date.now()-(det._rzFetched||0)>120000)continue;
+  const est=rzLiveEstimate(g,p);if(!est)continue;const off=Number(entry?.players_points?.[String(p.id)])||0;if(est.pts-off>.05)pending+=est.pts-off}
+ const expectedFinal=started?current+pending+remaining:base.mu,idx=teams.findIndex(t=>t.name===teamName),ratio=totalWeight?clamp(remainingWeight/totalWeight,0,1):0;
+ return {ready:true,ratio,current,pending,expectedFinal,remaining,unresolved:remainingWeight>0,sd:remainingWeight>0?Math.max(1,(model?.sigma?.[idx]||22)*Math.sqrt(ratio)):0,started,active,finished,stateCoverage,base};
 }
 function liveMatchupForecast(a,b,w){
  const left=liveTeamForecast(a,w),right=liveTeamForecast(b,w);if(!left?.ready||!right?.ready||(!left.started&&!right.started))return null;
@@ -3196,6 +3199,13 @@ if(!force&&cached&&Date.now()-(cached._rzFetched||0)<(rzIsLive(g)?3500:15000))re
  try{const d=await rzFetch(RZ_ESPN+'/summary?event='+encodeURIComponent(id),9000);if(rzFocused!==id)return;d._rzFetched=Date.now();rzDetailCache[id]=d;rzRender()}
  catch(e){if(!cached){el('rzFocus').insertAdjacentHTML('beforeend','<p class="rzsmall">Play feed unavailable — game summary blocked or delayed. Scoreboard may still work.</p>')}}finally{rzDetailFetching=false}
 }
+/* Refresh one live game's box score per poll (oldest first, at most every 20s per game),
+ * so live estimates cover every game with league starters, not just the featured one. */
+let rzBoxSweepBusy=false;
+async function rzBoxSweep(){
+ if(rzBoxSweepBusy||!rzGames.length||document.hidden&&!rzBgActive())return;const now=Date.now();
+ const cand=rzGames.filter(g=>rzIsLive(g)&&String(g.id)!==String(rzFocused)&&rzStarterCount(g)>0).map(g=>({g,age:now-(rzDetailCache[g.id]?._rzFetched||0)})).filter(x=>x.age>20000).sort((a,b)=>b.age-a.age);if(!cand.length)return;
+ rzBoxSweepBusy=true;const g=cand[0].g;try{const d=await rzFetch(RZ_ESPN+'/summary?event='+encodeURIComponent(g.id),9000);d._rzFetched=Date.now();rzDetailCache[g.id]=d}catch(_){}finally{rzBoxSweepBusy=false}}
 async function rzFillMissingPositions(){
  // A single scoreboard does not always publish live situation or the last play.
  // Make at most TWO additional small summary requests every refresh cycle, prioritising
@@ -3218,7 +3228,7 @@ async function rzPoll(force=false){if(rzFetching||document.hidden&& !force&& !rz
  el('rzStatus').textContent='NFL checked '+new Date(rzLastNFL).toLocaleTimeString('en-GB')+' · '+rzGames.filter(rzIsLive).length+' LIVE';
  el('rzFeedNote').textContent='ESPN NFL '+new Date(rzLastNFL).toLocaleTimeString('en-GB')+(rzLastSleeperWeek===rzWeek&&rzLastSleeperLeague===el('leagueId').value.trim()?' · Sleeper '+new Date(rzLastSleeper).toLocaleTimeString('en-GB'):' · Sleeper Week '+rzWeek+' refresh pending')+' · Independent feeds';
  if(rzFocused&&!rzGames.some(g=>g.id===rzFocused))rzFocused=null;
- rzRender();if(rzFocused)rzFocusedFetch(false);rzFillMissingPositions();
+ rzRender();if(rzFocused)rzFocusedFetch(false);rzFillMissingPositions();rzBoxSweep().then(()=>setTimeout(fxMaybeLiveForecast,0));
  }catch(e){rzErrors++;el('rzStatus').textContent='NFL feed unavailable';el('rzFeedNote').textContent='Could not load ESPN live data ('+String(e?.message||'blocked')+'). Browser access/CORS or upstream feed may be restricted. No fake live data is shown.';renderHQMatchups();
  if(!rzGames.length)el('rzGrid').innerHTML='<div class="rzdetail"><strong>Could not reach the independent NFL feed</strong><p class="rzsmall">The provider may block browser requests or be temporarily unavailable. Try Refresh now. Sleeper fantasy scores remain available separately.</p></div>';
  }finally{rzFetching=false;if(requestedWeek!==rzWeek&&hqActive==='games'&&!document.hidden)setTimeout(()=>rzPoll(true),0)}
@@ -4050,11 +4060,11 @@ function fxShareOdds(){
  * During the week in progress, re-run the season simulation whenever a started
  * matchup's live score or projected final changes (at most every 20 seconds),
  * and keep the live feeds ticking over on the other tabs every 45 seconds. */
-let fxLiveSig='',fxLiveRunAt=0,fxLiveTimer=null,fxLiveRunning=false;
+let fxLiveDur=300,fxLiveSig='',fxLiveRunAt=0,fxLiveTimer=null,fxLiveRunning=false;
 function fxLiveWeekDist(){
  if(source!=='sleeper'||!leagueInfo)return null;const w=completedWeeks+1;if(w>regularWeeks||rzWeek!==w||rzLastNFLWeek!==w)return null;const byIdx={};let n=0;
  // Every team with usable projections takes part, started or not, so nothing switches at kickoff.
- teams.forEach((t,i)=>{const f=liveTeamForecast(t.name,w);if(f?.ready&&Number.isFinite(f.remaining)){byIdx[i]={current:f.started?Number(f.current)||0:0,rem:Math.max(0,f.remaining),ratio:f.started?clamp(Number(f.ratio)||0,0,1):1,started:!!f.started};if(f.started)n++}});
+ teams.forEach((t,i)=>{const f=liveTeamForecast(t.name,w);if(f?.ready&&Number.isFinite(f.remaining)){byIdx[i]={current:f.started?(Number(f.current)||0)+(Number(f.pending)||0):0,pending:Number(f.pending)||0,rem:Math.max(0,f.remaining),ratio:f.started?clamp(Number(f.ratio)||0,0,1):1,started:!!f.started};if(f.started)n++}});
  return Object.keys(byIdx).length?{wk:w,byIdx,n}:null}
 /* Why live scores are or aren't in the forecast, for the status line. */
 function fxLiveDiag(){
@@ -4069,11 +4079,11 @@ function fxLiveDiag(){
 function fxLiveSignature(){const d=fxLiveWeekDist();return d?Object.entries(d.byIdx).map(([i,x])=>i+':'+x.current.toFixed(1)+':'+x.rem.toFixed(1)+':'+x.ratio.toFixed(2)).join('|'):''}
 function fxMaybeLiveForecast(){
  if(source!=='sleeper'||busy||!model||fxLiveRunning)return;const sig=fxLiveSignature();if(!sig||sig===fxLiveSig)return;
- const wait=20000-(Date.now()-fxLiveRunAt);if(wait>0){if(!fxLiveTimer)fxLiveTimer=setTimeout(()=>{fxLiveTimer=null;fxMaybeLiveForecast()},wait);return}
- fxLiveRunning=true;setTimeout(()=>{try{const sigNow=fxLiveSignature();if(!sigNow)return;const m=simulate({sims:Number(el('simCount')?.value)||50000});m.liveAt=Date.now();model=m;fxLiveSig=sigNow;fxLiveRunAt=Date.now();
-   renderForecast();renderMatrix();const c=el('simCard');if(c)c.textContent=m.sims.toLocaleString('en-GB')}catch(e){console.warn('Live forecast skipped',e)}finally{fxLiveRunning=false}},0)}
+ const wait=clamp(fxLiveDur*15,5000,20000)-(Date.now()-fxLiveRunAt);if(wait>0){if(!fxLiveTimer)fxLiveTimer=setTimeout(()=>{fxLiveTimer=null;fxMaybeLiveForecast()},wait);return}
+ fxLiveRunning=true;setTimeout(()=>{const t0=performance.now();try{const sigNow=fxLiveSignature();if(!sigNow)return;const m=simulate({sims:Number(el('simCount')?.value)||50000});m.liveAt=Date.now();model=m;fxLiveSig=sigNow;fxLiveRunAt=Date.now();
+   renderForecast();renderMatrix();const c=el('simCard');if(c)c.textContent=m.sims.toLocaleString('en-GB')}catch(e){console.warn('Live forecast skipped',e)}finally{fxLiveDur=performance.now()-t0;fxLiveRunning=false}},0)}
 setInterval(()=>{if(document.hidden||hqActive==='games'||source!=='sleeper'||busy)return;if(rzWeek!==completedWeeks+1)return;if(rzGames.length&&!rzLiveMode())return;
- Promise.allSettled([rzPoll(true),rzSleeper(true)]).then(()=>fxMaybeLiveForecast())},45000);
+ Promise.allSettled([rzPoll(true),rzSleeper(true)]).then(()=>rzBoxSweep()).then(()=>fxMaybeLiveForecast())},12000);
 
 /* ---------- wiring ---------- */
 function fxRenderAll(){fxRenderAlarms();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
