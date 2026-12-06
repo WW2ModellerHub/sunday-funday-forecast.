@@ -3964,15 +3964,15 @@ function sfTween(root,scope){
  * win totals carry the previous value forward, and more wins never lower the chance. */
 function fxWinsNeeded(i){
  const t=teams[i];if(!model?.winHist||!t)return null;const p0=model.playoff[i]/model.sims;if(p0>=.995)return {cls:'in',txt:'✅ In — playoffs virtually certain'};if(p0<=.005)return {cls:'out',txt:'❌ Out of the playoff race'};
- const left=Math.max(0,regularWeeks-completedWeeks),base=Number(t.w)||0,wh=model.winHist[i],ph=model.poHist[i],ps=[];let last=0;
- for(let k=0;k<=left;k++){const idx=Math.min(wh.length-1,base+k),c=wh[idx];if(c>=20)last=Math.max(last,ph[idx]/c);ps.push(last)}
- const pc=p=>Math.round(p*100)+'%',k50=ps.findIndex(p=>p>=.5),k90=ps.findIndex(p=>p>=.9);if(!left)return null;
- if(k90===0)return {cls:'in',txt:'✅ Safe even without another win ('+pc(ps[0])+')'};
- if(k50<0)return {cls:'long',txt:'🎯 Long shot: even '+left+'/'+left+' wins → '+pc(ps[left])};
- if(k90<0)return {cls:'need',txt:'🎯 '+k50+' of '+left+' left → '+pc(ps[k50])+' · even '+left+'/'+left+' → '+pc(ps[left])};
- if(k50===k90)return {cls:'need',txt:'🎯 Win '+k90+' of '+left+' left → '+pc(ps[k90])};
- return {cls:'need',txt:'🎯 '+k50+' of '+left+' left → '+pc(ps[k50])+' · '+k90+' → '+pc(ps[k90])}}
-function fxWinsNeededHtml(i){const x=fxWinsNeeded(i);return x?'<span class="fx-need '+x.cls+'" title="Playoff chance by number of extra wins, from the simulations">'+safe(x.txt)+'</span>':''}
+ const left=Math.max(0,regularWeeks-completedWeeks),base=Number(t.w)||0,wh=model.winHist[i],ph=model.poHist[i],ps=[],rel=[];let last=0;if(!left)return null;
+ for(let k=0;k<=left;k++){const idx=Math.min(wh.length-1,base+k),c=wh[idx];if(c>=20)last=Math.max(last,ph[idx]/c);ps.push(last);rel.push(c>=20)}
+ const pc=p=>Math.round(p*100)+'%';if(ps[0]>=.9&&rel[0])return {cls:'in',txt:'✅ Safe even without another win ('+pc(ps[0])+')'};
+ // Ladder: playoff chance for each number of extra wins, from the first meaningful one up to near-certain.
+ let from=ps.findIndex((p,k)=>rel[k]&&p>=.01);if(from<0)from=ps.findIndex(p=>p>0);if(from<0)from=left;let to=ps.findIndex(p=>p>=.995);if(to<0)to=left;
+ const ks=[];for(let k=from;k<=to;k++)ks.push(k);while(ks.length>4)ks.shift();
+ const steps=ks.map(k=>(k===to&&to<left&&ps[k]>=.995?k+'+':String(k))+' → '+pc(ps[k]));
+ const long=ps[left]<.5;return {cls:long?'long':'need',txt:'🎯 Wins from '+left+' left: '+steps.join(' · ')+(long?' (long shot)':'')}}
+function fxWinsNeededHtml(i){const x=fxWinsNeeded(i);return x?'<span class="fx-need '+x.cls+'" title="Playoff chance if they win that many of their remaining games. The overall percentage averages these by how likely each is.">'+safe(x.txt)+'</span>':''}
 
 /* ---------- luck ----------
  * Deserved wins = all-play record (share of the league each score would have beaten,
