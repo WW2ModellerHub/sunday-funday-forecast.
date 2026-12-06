@@ -1597,6 +1597,23 @@ td { padding:7px 6px; }
 .sf-delta.up{color:#5ff7cf;background:#0f3d37}.sf-delta.down{color:#ff9daa;background:#3d1520}
 @keyframes sfDeltaIn{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.fc-track i,.bar>i{transition:none}.sf-delta{animation:none}}
+/* live banner */
+.sf-livebar{position:sticky;top:0;z-index:85;display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 10px;padding:9px 14px 11px;border-radius:12px;border:1px solid #8c3341;background:linear-gradient(90deg,#3a1420,#13233a 70%);color:#f3e8ec;font-size:13px;text-align:left;overflow:hidden;cursor:pointer;box-shadow:0 6px 18px #0007}
+.sf-livebar[hidden]{display:none}
+.sf-livebar .dot{width:10px;height:10px;border-radius:50%;background:#ff5d70;box-shadow:0 0 0 0 #ff5d70aa;animation:sfPulse 1.6s ease-out infinite;flex:none}
+.sf-livebar .wk{font-weight:1000;letter-spacing:.08em;color:#fff;white-space:nowrap}
+.sf-livebar .st{font-weight:800;color:#ffd2dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-livebar.busy .st{color:#fff;background:linear-gradient(90deg,#ffd2dc 0%,#fff 50%,#ffd2dc 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sfShimmer 1.2s linear infinite}
+.sf-livebar .hint{margin-left:auto;font-size:11px;color:#c9a8b2;white-space:nowrap}
+.sf-livebar .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff14}
+.sf-livebar .prog i{display:block;height:100%;width:0;background:#ff5d70}
+.sf-updated{animation:sfGlow 1.4s ease-out 1}
+@keyframes sfPulse{0%{box-shadow:0 0 0 0 #ff5d70aa}70%{box-shadow:0 0 0 9px #ff5d7000}100%{box-shadow:0 0 0 0 #ff5d7000}}
+@keyframes sfShimmer{to{background-position:-200% 0}}
+@keyframes sfProg{from{width:0}to{width:100%}}
+@keyframes sfGlow{0%{box-shadow:0 0 0 2px #ff5d70,0 0 26px #ff5d7066}100%{box-shadow:0 0 0 0 #ff5d7000}}
+@media(max-width:600px){.sf-livebar .hint{display:none}.sf-livebar{font-size:12px;margin:4px 0 8px}}
+@media(prefers-reduced-motion:reduce){.sf-livebar .dot,.sf-livebar.busy .st,.sf-updated{animation:none}.sf-livebar.busy .st{-webkit-text-fill-color:currentColor}}
 </style></head><body><main class="wrap">
 <header><div class="lead"><div class="mark">🏈</div><div><h1>Sunday Funday <span style="color:#24e7c5">v10</span></h1>
 <div class="hero-note">Sleeper-connected league forecasts · 50,000 simulations · Championship + Toilet Bowl</div></div></div>
@@ -4056,6 +4073,18 @@ function fxShareOdds(){
   const need=fxWinsNeeded(teams.indexOf(q.t));if(need)fxText(x,need.txt,X+22,Y+ch-16,{size:18,weight:800,color:need.cls==='in'?'#5ff7cf':need.cls==='out'||need.cls==='long'?'#ff9daa':'#ffd98a',max:cw-44})});
  fxFooter(x,W,H);fxShareCanvas(c,'Sunday Funday playoff odds over the season')}
 
+/* ---------- live banner ----------
+ * Shows everyone that the odds are updating by themselves during games: what the
+ * app is doing now, how long since the last update, and a bar to the next check. */
+let sfLiveBusy='';
+function sfLiveBarRender(){
+ const b=el('sfLiveBar');if(!b)return;const on=source==='sleeper'&&hqActive!=='games'&&model?.liveTeams>0;b.hidden=!on;if(!on)return;
+ const last=Math.max(model.liveAt||0,rzLastSleeper||0,rzLastNFL||0),ago=last?Math.max(0,Math.round((Date.now()-last)/1000)):null;
+ b.querySelector('.wk').textContent='LIVE · Week '+model.liveWk;b.querySelector('.st').textContent=sfLiveBusy||('Odds updated '+(ago==null?'—':ago<5?'just now':ago<120?ago+'s ago':Math.round(ago/60)+' min ago'));
+ b.classList.toggle('busy',!!sfLiveBusy)}
+function sfLiveKick(ms){const i=el('sfLiveBar')?.querySelector('.prog i');if(!i)return;i.style.animation='none';i.getBoundingClientRect();i.style.animation='sfProg '+ms+'ms linear forwards'}
+function sfFlashUpdate(){for(const n of [el('v10Playoff')?.closest('section'),el('forecastTable')?.closest('section')]){if(!n)continue;n.classList.remove('sf-updated');n.getBoundingClientRect();n.classList.add('sf-updated')}}
+
 /* ---------- live season forecast ----------
  * During the week in progress, re-run the season simulation whenever a started
  * matchup's live score or projected final changes (at most every 20 seconds),
@@ -4080,10 +4109,11 @@ function fxLiveSignature(){const d=fxLiveWeekDist();return d?Object.entries(d.by
 function fxMaybeLiveForecast(){
  if(source!=='sleeper'||busy||!model||fxLiveRunning)return;const sig=fxLiveSignature();if(!sig||sig===fxLiveSig)return;
  const wait=clamp(fxLiveDur*15,5000,20000)-(Date.now()-fxLiveRunAt);if(wait>0){if(!fxLiveTimer)fxLiveTimer=setTimeout(()=>{fxLiveTimer=null;fxMaybeLiveForecast()},wait);return}
- fxLiveRunning=true;setTimeout(()=>{const t0=performance.now();try{const sigNow=fxLiveSignature();if(!sigNow)return;const m=simulate({sims:Number(el('simCount')?.value)||50000});m.liveAt=Date.now();model=m;fxLiveSig=sigNow;fxLiveRunAt=Date.now();
-   renderForecast();renderMatrix();const c=el('simCard');if(c)c.textContent=m.sims.toLocaleString('en-GB')}catch(e){console.warn('Live forecast skipped',e)}finally{fxLiveDur=performance.now()-t0;fxLiveRunning=false}},0)}
+ fxLiveRunning=true;sfLiveBusy='Updating odds…';sfLiveBarRender();setTimeout(()=>{const t0=performance.now();try{const sigNow=fxLiveSignature();if(!sigNow)return;const m=simulate({sims:Number(el('simCount')?.value)||50000});m.liveAt=Date.now();model=m;fxLiveSig=sigNow;fxLiveRunAt=Date.now();
+   renderForecast();renderMatrix();sfFlashUpdate();const c=el('simCard');if(c)c.textContent=m.sims.toLocaleString('en-GB')}catch(e){console.warn('Live forecast skipped',e)}finally{fxLiveDur=performance.now()-t0;fxLiveRunning=false;sfLiveBusy='';sfLiveBarRender()}},0)}
 setInterval(()=>{if(document.hidden||hqActive==='games'||source!=='sleeper'||busy)return;if(rzWeek!==completedWeeks+1)return;if(rzGames.length&&!rzLiveMode())return;
- Promise.allSettled([rzPoll(true),rzSleeper(true)]).then(()=>rzBoxSweep()).then(()=>fxMaybeLiveForecast())},12000);
+ sfLiveBusy='Checking scores…';sfLiveBarRender();sfLiveKick(12000);
+ Promise.allSettled([rzPoll(true),rzSleeper(true)]).then(()=>rzBoxSweep()).then(()=>{if(sfLiveBusy==='Checking scores…')sfLiveBusy='';sfLiveBarRender();fxMaybeLiveForecast()})},12000);
 
 /* ---------- wiring ---------- */
 function fxRenderAll(){fxRenderAlarms();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
@@ -4112,7 +4142,9 @@ function fxInit(){
  el('rzFantasyBoard')?.addEventListener('click',e=>{const lg=e.target.closest('[data-log]');if(lg){e.preventDefault();const k=lg.dataset.log;if(fxLogOpen.has(k))fxLogOpen.delete(k);else fxLogOpen.add(k);rzFanKey='';rzRenderFantasy();return}const b=e.target.closest('[data-share]');if(b){e.preventDefault();fxShareMatchup(b.dataset.share)}});
  el('fxBgBtn')?.addEventListener('click',fxToggleBg);el('rzFocus')?.addEventListener('click',e=>{const b=e.target.closest('[data-clip]');if(b)rzPlayClip(b.dataset.game,b.dataset.clip)});fxBgLabel();
  el('fxSoundBtn')?.addEventListener('click',()=>{fxSound=!fxSound;store(FX_SOUND_KEY,fxSound);fxSoundLabel();if(fxSound){fxChime('')}});fxSoundLabel();
- const oldTab=hqTab;hqTab=function(tab){oldTab(tab);fxOnTab(tab)};
+ const oldTab=hqTab;hqTab=function(tab){oldTab(tab);fxOnTab(tab);sfLiveBarRender()};
+ el('hqnav')?.insertAdjacentHTML('afterend','<button type="button" id="sfLiveBar" class="sf-livebar" hidden aria-live="polite" title="Open the live forecast"><span class="dot" aria-hidden="true"></span><b class="wk">LIVE</b><span class="st"></span><span class="hint">Odds update automatically as points are scored</span><span class="prog" aria-hidden="true"><i></i></span></button>');
+ el('sfLiveBar')?.addEventListener('click',()=>hqTab('forecast'));setInterval(sfLiveBarRender,1000);
  sfWideSetup();
 }
 /* ---------- wide-screen layout (1500px and up) ----------
