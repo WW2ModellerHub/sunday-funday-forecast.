@@ -3967,11 +3967,14 @@ function fxWinsNeeded(i){
  const left=Math.max(0,regularWeeks-completedWeeks),base=Number(t.w)||0,wh=model.winHist[i],ph=model.poHist[i],ps=[],rel=[];let last=0;if(!left)return null;
  for(let k=0;k<=left;k++){const idx=Math.min(wh.length-1,base+k),c=wh[idx];if(c>=20)last=Math.max(last,ph[idx]/c);ps.push(last);rel.push(c>=20)}
  // Plain-English line: the fewest extra wins that make the playoffs very likely (95%+).
- const k95=ps.findIndex((p,k)=>p>=.95&&(rel[k]||k>0)),wins=k=>k===1?'1 more win':k+' more wins';
+ // While this week's matchup is under way, "more wins" includes the game being played now, so say so.
+ const midGame=model.liveWk===completedWeeks+1&&!!liveTeamForecast(t.name,model.liveWk)?.started;
+ const k95=ps.findIndex((p,k)=>p>=.95&&(rel[k]||k>0)),wins=k=>midGame?(k===1?'Win this week':'Win this week + '+(k-1)+' more'):(k===1?'1 more win':k+' more wins');
  if(k95===0)return {cls:'in',txt:'✅ Safe even if they lose out'};
  if(k95>0&&k95<left)return {cls:'need',txt:'🎯 '+wins(k95)+(ps[k95]>=.995?' and they’re in':' and they’re almost certainly in')};
- if(k95===left)return {cls:'need',txt:'🎯 Must win all '+left+(ps[left]>=.995?' and they’re in':' and they’re almost certainly in')};
- if(ps[left]>=.5)return {cls:'need',txt:'🎯 Must win all '+left+' and they’re probably in'};
+ const all=midGame?(left===1?'Must win this week':'Must win this week and the last '+(left-1)):'Must win all '+left;
+ if(k95===left)return {cls:'need',txt:'🎯 '+all+(ps[left]>=.995?' and they’re in':' and they’re almost certainly in')};
+ if(ps[left]>=.5)return {cls:'need',txt:'🎯 '+all+' and they’re probably in'};
  return {cls:'long',txt:'🙏 Must win out and needs help elsewhere'}}
 function fxWinsNeededHtml(i){const x=fxWinsNeeded(i);return x?'<span class="fx-need '+x.cls+'" title="What they need from their remaining games, based on the simulations">'+safe(x.txt)+'</span>':''}
 
