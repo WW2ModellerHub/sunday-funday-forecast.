@@ -1614,6 +1614,30 @@ td { padding:7px 6px; }
 @keyframes sfGlow{0%{box-shadow:0 0 0 2px #ff5d70,0 0 26px #ff5d7066}100%{box-shadow:0 0 0 0 #ff5d7000}}
 @media(max-width:600px){.sf-livebar .hint{display:none}.sf-livebar{font-size:12px;margin:4px 0 8px}}
 @media(prefers-reduced-motion:reduce){.sf-livebar .dot,.sf-livebar.busy .st,.sf-updated{animation:none}.sf-livebar.busy .st{-webkit-text-fill-color:currentColor}}
+/* clinch scenarios */
+.sc-settled{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sc-tag{font-size:12px;font-weight:900;border-radius:999px;padding:5px 11px}.sc-tag.in{background:#0f3d37;color:#5ff7cf}.sc-tag.out{background:#3d1520;color:#ff9daa}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
+.sc-card{border:1px solid #21455f;border-radius:16px;background:#0c2235;padding:12px 14px}
+.sc-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.sc-head b{display:block;font-size:16px}.sc-head small{font-size:11px;color:#7f9db3}
+.sc-chip{font-size:11px;font-weight:900;border-radius:999px;padding:4px 10px;white-space:nowrap}.sc-chip.in{background:#0f3d37;color:#5ff7cf}.sc-chip.out{background:#3d1520;color:#ff9daa}
+.sc-block{border-radius:12px;padding:10px;margin-top:8px}.sc-block.in{background:#0a2a2a;border:1px solid #1f6f63}.sc-block.out{background:#24121a;border:1px solid #6b2a38}
+.sc-title{font-size:13px;color:#cfe6f3;margin-bottom:8px}.sc-block.in .sc-title b{color:#5ff7cf}.sc-block.out .sc-title b{color:#ff9daa}
+.sc-opts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sc-opt{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#0c2235}
+.sc-n{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16324a;font-size:11px;font-weight:1000}
+.sc-conds{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.sc-c{font-size:13px;font-weight:800;color:#e7f4fb;background:#132a40;border-radius:8px;padding:4px 9px}
+.sc-c.self{background:#16324a;color:#fff;border:1px solid #3c6a88}
+.sc-block.in .sc-c.self{border-color:#2fa994}.sc-block.out .sc-c.self{border-color:#8c3341}
+.sc-and{font-size:11px;font-weight:900;color:#7f9db3;text-transform:uppercase;letter-spacing:.06em}
+.sc-opt em{font-style:normal;font-size:12px;font-weight:900;color:#9ec5d8;font-variant-numeric:tabular-nums}
+.sc-or{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:1000;letter-spacing:.14em;color:#ffd98a}
+.sc-or:before,.sc-or:after{content:"";flex:1;border-top:1px dashed #5a4a2a}
+.sc-more{font-size:11px;color:#7f9db3;padding-left:34px}
+.sc-undecided{margin:10px 0 0;font-size:12px;color:#a9c0d2}
+@media(max-width:600px){.sc-head{flex-wrap:wrap}.sc-opt{grid-template-columns:22px minmax(0,1fr);}.sc-opt em{grid-column:2}}
 </style></head><body><main class="wrap">
 <header><div class="lead"><div class="mark">🏈</div><div><h1>Sunday Funday <span style="color:#24e7c5">v10</span></h1>
 <div class="hero-note">Sleeper-connected league forecasts · 50,000 simulations · Championship + Toilet Bowl</div></div></div>
@@ -3844,6 +3868,63 @@ function fxCheckTrade(){
   const ra_=row(A,ia,before[0],after[0]),rb_=row(B,ib,before[1],after[1]),win=Math.abs(ra_.d-rb_.d)<.01?null:ra_.d>rb_.d?A:B;
   out.innerHTML='<div class="fx-trade-verdict">'+(win?'🏆 <b>'+safe(win.name)+'</b> win this trade':'🤝 Pretty even trade')+'</div><div class="fx-trade-grid">'+ra_.html+rb_.html+'</div><p class="fx-note">Lineups valued with '+safe(before[0].how)+'. Odds use the season model with the same '+Math.round(weight*100)+'% current-squad weighting, so they move conservatively.</p>'}catch(e){out.innerHTML='<p class="v10-muted">Trade check failed: '+safe(e.message)+'</p>'}},30)}
 
+/* ---------- clinch scenarios ----------
+ * Exact, not simulated: for each possible set of this week's results, check every
+ * possible result of every later regular-season game. A team clinches under a set of
+ * results if it is top four in all of them even when it loses every tie (ties go to
+ * points scored, which can't be known in advance); it is knocked out if four teams
+ * finish with strictly more wins in all of them. The clinching result sets are then
+ * reduced to the fewest, simplest conditions. */
+let fxScenKey='',fxScenData=null,fxScenBusy='';
+function fxScenGames(w){const nameIdx=Object.fromEntries(teams.map((t,i)=>[t.name,i])),sc=scheduleFor(w);if(!validateFixtures(sc.games))return null;return sc.games.map(([a,b])=>[nameIdx[a],nameIdx[b]])}
+function fxScenSetup(){
+ if(source!=='sleeper'||!teams.length)return {err:'Sync Sleeper to work out clinch scenarios.'};const w0=completedWeeks+1;if(w0>regularWeeks)return {err:'The regular season is over.'};
+ const g0=fxScenGames(w0);if(!g0)return {err:'Week '+w0+' fixtures aren’t available yet.'};const rest=[];
+ for(let w=w0+1;w<=regularWeeks;w++){const g=fxScenGames(w);if(!g)return {err:'Week '+w+' fixtures aren’t available yet.'};rest.push(...g)}
+ if(rest.length>15)return {err:'Clinch scenarios appear with four weeks of the regular season left (from Week '+(regularWeeks-3)+').'};
+ return {w0,g0,rest,base:teams.map(t=>Number(t.w)||0)}}
+function fxScenRun(setup,done){
+ const {g0,rest,base}=setup,n=teams.length,N0=1<<g0.length,NR=1<<rest.length,W=new Int16Array(n);
+ const clinch=teams.map(()=>new Uint8Array(N0).fill(1)),elim=teams.map(()=>new Uint8Array(N0).fill(1));let o=0;
+ const step=()=>{const end=Math.min(N0,o+4);for(;o<end;o++)for(let r=0;r<NR;r++){
+   for(let i=0;i<n;i++)W[i]=base[i];for(let g=0;g<g0.length;g++)W[(o>>g)&1?g0[g][0]:g0[g][1]]++;for(let g=0;g<rest.length;g++)W[(r>>g)&1?rest[g][0]:rest[g][1]]++;
+   let any=false;for(let i=0;i<n;i++){if(!clinch[i][o]&&!elim[i][o])continue;any=true;let ge=0,gt=0;for(let j=0;j<n;j++){if(j===i)continue;if(W[j]>=W[i])ge++;if(W[j]>W[i])gt++}if(ge>3)clinch[i][o]=0;if(gt<4)elim[i][o]=0}
+   if(!any)break}
+  if(o<N0)setTimeout(step,0);else done({clinch,elim})};step()}
+/* Smallest set of conditions (each a few game results) whose union is exactly the clinching result sets. */
+function fxScenCover(set,nb){
+ const N=1<<nb,inSet=m=>set[m]===1,imps=[];
+ for(let c=1;c<N;c++)for(let v=c;;v=(v-1)&c){let ok=true;for(let m=0;m<N&&ok;m++)if((m&c)===(v&c)&&!inSet(m))ok=false;if(ok)imps.push({c,v:v&c});if(v===0)break}
+ if(set.every(x=>x===1))return [{c:0,v:0}];
+ const bits=x=>{let k=0;while(x){k+=x&1;x>>=1}return k},primes=imps.filter(a=>!imps.some(b=>b!==a&&(b.c&a.c)===b.c&&b.c!==a.c&&(a.v&b.c)===b.v));
+ const unc=new Set();for(let m=0;m<N;m++)if(inSet(m))unc.add(m);const out=[];
+ while(unc.size){let best=null,bs=-1;for(const p of primes){let k=0;for(const m of unc)if((m&p.c)===p.v)k++;const sc=k*100-bits(p.c);if(k&&sc>bs){bs=sc;best=p}}if(!best)break;out.push(best);for(const m of [...unc])if((m&best.c)===best.v)unc.delete(m)}
+ return out}
+function fxRenderScen(){
+ const root=el('fxScen');if(!root)return;const setup=fxScenSetup();if(setup.err){root.innerHTML='<p class="v10-muted">'+safe(setup.err)+'</p>';fxScenKey='';return}
+ const key=setup.w0+'|'+setup.base.join(',')+'|'+setup.g0.map(g=>g.join('v')).join(',')+'|'+setup.rest.map(g=>g.join('v')).join(',');
+ if(key!==fxScenKey||!fxScenData){if(fxScenBusy===key)return;fxScenBusy=key;root.innerHTML='<p class="v10-muted">Working through every remaining result…</p>';
+  fxScenRun(setup,res=>{fxScenBusy='';fxScenKey=key;fxScenData=res;fxRenderScen()});return}
+ const {g0,w0}=setup,nb=g0.length,N0=1<<nb,name=i=>teams[i].name;
+ // Chance each game's first-listed team wins: live projection if under way, otherwise the season model.
+ const pA=g0.map(([a,b])=>{const lm=liveMatchupForecast(name(a),name(b),w0);const p=lm?.p??hqProbability(name(a),name(b),w0);return Number.isFinite(p)?p:.5});
+ const pOut=m=>{let p=1;for(let g=0;g<nb;g++)p*=(m>>g)&1?pA[g]:1-pA[g];return p},pCube=cu=>{let p=1;for(let g=0;g<nb;g++)if(cu.c>>g&1)p*=cu.v>>g&1?pA[g]:1-pA[g];return p};
+ const cond=(cu,i)=>{const lits=[];for(let g=0;g<nb;g++){if(!(cu.c>>g&1))continue;const [a,b]=g0[g],win=cu.v>>g&1?a:b,lose=win===a?b:a;
+   lits.push(win===i?{self:1,t:'They beat '+name(lose)}:lose===i?{self:1,t:'They lose to '+name(win)}:{t:name(lose)+' lose to '+name(win)})}
+  return lits.sort((x,y)=>(y.self||0)-(x.self||0))};
+ const opts=(set,i)=>fxScenCover(set,nb).map(cu=>({lits:cond(cu,i),p:pCube(cu)}));
+ const cards=[],undecided=[],done_=[];
+ teams.forEach((t,i)=>{const C=fxScenData.clinch[i],E=fxScenData.elim[i],allC=C.every(x=>x),allE=E.every(x=>x),anyC=C.some(x=>x),anyE=E.some(x=>x);
+  if(allC){done_.push({t,k:'in'});return}if(allE){done_.push({t,k:'out'});return}if(!anyC&&!anyE){undecided.push(t);return}
+  let pc=0,pe=0;for(let m=0;m<N0;m++){if(C[m])pc+=pOut(m);if(E[m])pe+=pOut(m)}cards.push({t,i,anyC,anyE,pc,pe,oc:anyC?opts(C,i):[],oe:anyE?opts(E,i):[]})});
+ cards.sort((a,b)=>b.pc-a.pc||a.pe-b.pe);
+ const optList=(list,kind)=>'<ol class="sc-opts">'+list.slice(0,6).map((o,k)=>(k?'<li class="sc-or" aria-hidden="true"><span>OR</span></li>':'')+'<li class="sc-opt"><span class="sc-n">'+(k+1)+'</span><div class="sc-conds">'+o.lits.map((l,j)=>(j?'<span class="sc-and">and</span>':'')+'<span class="sc-c'+(l.self?' self':'')+'">'+safe(l.t)+'</span>').join('')+'</div><em title="Chance this happens">'+fxPct(o.p)+'</em></li>').join('')+(list.length>6?'<li class="sc-more">+'+(list.length-6)+' more combinations</li>':'')+'</ol>';
+ root.innerHTML=(done_.length?'<div class="sc-settled">'+done_.map(d=>'<span class="sc-tag '+d.k+'">'+(d.k==='in'?'✅ '+safe(d.t.name)+' · CLINCHED':'❌ '+safe(d.t.name)+' · ELIMINATED')+'</span>').join('')+'</div>':'')+
+  (cards.length?'<div class="sc-grid">'+cards.map(c=>'<article class="sc-card"><header class="sc-head"><div><b>'+safe(c.t.name)+'</b><small>'+c.t.w+'–'+c.t.l+(c.t.ties?'–'+c.t.ties:'')+'</small></div>'+(c.anyC?'<span class="sc-chip in">'+fxPct(c.pc)+' to clinch this week</span>':'<span class="sc-chip out">'+fxPct(c.pe)+' to be knocked out</span>')+'</header>'+
+   (c.anyC?'<div class="sc-block in"><div class="sc-title">✅ <b>In</b> this week if…</div>'+optList(c.oc,'in')+'</div>':'')+(c.anyE?'<div class="sc-block out"><div class="sc-title">❌ <b>Knocked out</b> this week if…</div>'+optList(c.oe,'out')+'</div>':'')+'</article>').join('')+'</div>':'')+
+  (undecided.length?'<p class="sc-undecided"><b>Can’t be decided in Week '+w0+':</b> '+undecided.map(t=>safe(t.name)).join(' · ')+'</p>':'')+
+  '<p class="fx-note">Checked against every possible result of every remaining regular-season game. Records level on wins are split by points scored, which can’t be known in advance, so a team only counts as clinched if it gets in even when it loses every tiebreak. Percentages are the chance of that set of results happening'+(model?.liveTeams?', using live scores':'')+'.</p>'}
+
 /* ---------- run-in difficulty ----------
  * Rate each team's remaining schedule by its opponents' modelled strength
  * (points per week). "Neutral" expected wins is how an average team would fare
@@ -4120,8 +4201,8 @@ setInterval(()=>{if(document.hidden||hqActive==='games'||source!=='sleeper'||bus
  Promise.allSettled([rzPoll(true),rzSleeper(true)]).then(()=>rzBoxSweep()).then(()=>{if(sfLiveBusy==='Checking scores…')sfLiveBusy='';sfLiveBarRender();fxMaybeLiveForecast()})},12000);
 
 /* ---------- wiring ---------- */
-function fxRenderAll(){fxRenderAlarms();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
-function fxOnTab(tab){if(tab==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}else if(tab==='toilet')fxRenderShame();else if(tab==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}else if(tab==='rosters'){fxRenderAlarms();fxRenderTradeLists()}}
+function fxRenderAll(){fxRenderAlarms();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
+function fxOnTab(tab){if(tab==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}else if(tab==='toilet')fxRenderShame();else if(tab==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}else if(tab==='rosters'){fxRenderAlarms();fxRenderTradeLists()}}
 function fxInit(){
  document.body.insertAdjacentHTML('beforeend','<div id="fxToasts" class="fx-toasts" aria-live="polite"></div>');
  const sec=(id,title,sub,body,extra='')=>'<section class="hqpanel fx-panel" id="'+id+'Panel"><div class="hqrow"><h3>'+title+'</h3>'+extra+'</div>'+(sub?'<p class="v10-muted fx-sub">'+sub+'</p>':'')+body+'</section>';
@@ -4129,6 +4210,7 @@ function fxInit(){
   sec('fxRunInS','🗓 Run-in difficulty','Remaining regular-season schedule, easiest first, rated by the strength of each team’s remaining opponents.','<div id="fxRunIn"></div>','<button type="button" class="secondary copy-action" data-copy-target="fxRunIn" data-copy-title="Run-in difficulty">📸 Copy image</button>')+
   sec('fxRangeS','↕️ Best and worst case','The highest and lowest each team finished across every simulated season — final place after the playoffs and Toilet Bowl, plus regular-season seed.','<div id="fxRange"></div>')+
   sec('fxWhatIfS','🔮 What-if playoff picker','Pick winners for any remaining games and see how everyone’s playoff chances change.','<div id="fxWhatIf"></div>')+
+  sec('fxScenS','🔐 Clinch scenarios','Exactly which results this week guarantee a playoff place — or knock a team out — whatever happens after.','<div id="fxScen"></div>')+
   sec('fxClinchS','🎟 This week’s playoff stakes','What a win or a loss this week does to each team’s playoff chance.','<div id="fxClinch"></div>')+
   sec('fxOddsS','📈 Playoff odds over the season','How each team’s playoff chance has moved week by week.','<div id="fxOddsSeason"></div>','<button type="button" class="secondary copy-action" id="fxOddsShare">📸 Share image</button>'));
  const rh=document.querySelector('#v9-view-records .hqhero');rh?.insertAdjacentHTML('afterend',
@@ -4161,7 +4243,7 @@ function sfWideSetup(){
  for(const id of ['v9-view-home','v9-view-forecast','v9-view-rosters','v9-view-toilet','v9-view-records'])el(id)?.classList.add('sf-wide');
  // Grid order: keep each pair together without changing the phone order.
  const order=(view,list)=>{const kids=[...(el(view)?.children||[])];kids.forEach((k,i)=>k.style.order=String(100+i));list.forEach((n,i)=>{if(n)n.style.order=String(i+1)})};
- order('v9-view-forecast',[el('v10Playoff')?.closest('section'),el('v10Wins')?.closest('section'),el('fxRangeSPanel'),el('fxClinchSPanel'),el('fxRunInSPanel'),el('fxWhatIfSPanel'),el('fxOddsSPanel')]);
+ order('v9-view-forecast',[el('v10Playoff')?.closest('section'),el('v10Wins')?.closest('section'),el('fxRangeSPanel'),el('fxClinchSPanel'),el('fxScenSPanel'),el('fxRunInSPanel'),el('fxWhatIfSPanel'),el('fxOddsSPanel')]);
  order('v9-view-records',[document.querySelector('#v9-view-records .hqhero'),el('fxAwardsSPanel'),el('fxRivalsSPanel'),el('fxLuckSPanel')]);
  order('v9-view-rosters',[el('fxAlarmsSPanel'),el('v10Spotlight')?.closest('section'),el('fxTradeSPanel')]);
  sfLayoutRZ();SF_WIDE?.addEventListener?.('change',sfLayoutRZ);
