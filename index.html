@@ -2368,7 +2368,7 @@ function showBracket(arr){if(!arr?.length)return '<span class="subtle">Sleeper h
  const byId=Object.fromEntries(teams.map(t=>[t.id,t.name]));const label=x=>typeof x==='number'?(byId[x]||'Roster '+x):x&&typeof x==='object'?'TBD (prior winner/loser)':'TBD';
  return arr.map(m=>'<div class="fixture" style="margin-bottom:6px"><b>Round '+safe(m.r)+' · Match '+safe(m.m)+'</b><div>'+safe(label(m.t1))+' <span class="subtle">vs</span> '+safe(label(m.t2))+'</div><div class="ptiny">'+(m.w?'Winner: '+safe(label(m.w)):'Not decided')+'</div></div>').join('');
 }
-function renderBrackets(){el('winnersBracket').innerHTML=showBracket(realBrackets.winners);el('losersBracket').innerHTML=showBracket(realBrackets.losers);}
+function renderBrackets(){if(typeof poIsPlayoffs==='function'&&poIsPlayoffs()&&poProjected()){const m='<span class="subtle">Sleeper’s bracket is provisional until Week '+regularWeeks+' is final (it uses the current standings). The Playoffs tab shows the projected bracket, which matches the Forecast.</span>';el('winnersBracket').innerHTML=m;el('losersBracket').innerHTML=m;return}el('winnersBracket').innerHTML=showBracket(realBrackets.winners);el('losersBracket').innerHTML=showBracket(realBrackets.losers);}
 function renderQuality(){const notes=[];
  if(source==='offline')notes.push('OFFLINE SNAPSHOT: W–L, PF, Max PF and rosters were saved in v5 after Week 4. These are not current Sleeper figures.');
  else{
@@ -4266,7 +4266,7 @@ function poSyncModel(){try{if(!model||!poIsPlayoffs()||poProjected())return;cons
 function poSeeds(){if(poProjected()&&model?.projReg)return teams.map((t,i)=>i).sort((a,b)=>model.projReg[a]-model.projReg[b]).map(i=>teams[i]);return currentOrder().map(i=>teams[i])}
 function poScore(t,w){const e=(weekly[w]||[]).find(x=>Number(x.roster_id)===Number(t.id));return e?cleanScore(e):null}
 /* Semi-final pairs from Sleeper's bracket when published, otherwise 1v4 and 2v3. */
-function poSemis(seeds){const wb=(realBrackets.winners||[]).filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number');
+function poSemis(seeds){const wb=poProjected()?[]:(realBrackets.winners||[]).filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number');
  if(wb.length>=2){const f=id=>teams.find(t=>t.id===id);const pairs=wb.slice(0,2).map(m=>[f(m.t1),f(m.t2)]);if(pairs.every(p=>p[0]&&p[1]))return pairs}
  return [[seeds[0],seeds[3]],[seeds[1],seeds[2]]]}
 /* A team's score distribution for a week: final if over, live if being played, else pregame. */
@@ -4283,7 +4283,7 @@ function poGame(a,b,w){const da=poDist(a,w),db=poDist(b,w),p=poP(a,b,w),final=!!
 /* Toilet Bowl round-1 pairs from Sleeper's losers bracket when its first round covers
  * exactly the bottom four, otherwise 7v10 and 8v9 by standings. */
 function poToiletPairs(seeds){const bottom=new Set(seeds.slice(6).map(t=>t.id)),f=id=>teams.find(t=>t.id===id);
- const lb=(realBrackets.losers||[]).filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number'&&bottom.has(m.t1)&&bottom.has(m.t2));
+ const lb=poProjected()?[]:(realBrackets.losers||[]).filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number'&&bottom.has(m.t1)&&bottom.has(m.t2));
  if(lb.length===2&&new Set(lb.flatMap(m=>[m.t1,m.t2])).size===4)return lb.map(m=>[f(m.t1),f(m.t2)]);
  return [[seeds[6],seeds[9]],[seeds[7],seeds[8]]]}
 function poBracket(){
