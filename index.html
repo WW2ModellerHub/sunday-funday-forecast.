@@ -1676,6 +1676,7 @@ td { padding:7px 6px; }
 .po-card{display:grid;gap:4px;text-align:left;padding:14px;border-radius:14px;border:1px solid #2a4d66;background:#0c2235;color:#e7f4fb}.po-card span{font-size:30px}.po-card b{font-size:15px}.po-card small{color:#8fb0c4;font-size:11px}.po-card:disabled{opacity:.5}
 .po-hall{display:grid;gap:4px}.po-hrow{display:grid;grid-template-columns:60px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:7px 10px;border-radius:10px;background:#0c2235;font-size:13px}.po-hrow .y{font-weight:1000;color:#ffd98a}.po-hrow.now{border:1px solid #b98f3a}
 @media(max-width:760px){.po-bracket{grid-template-columns:1fr}.po-keys{grid-template-columns:1fr}}
+.fx-pun-acts{display:flex;flex-wrap:wrap;gap:6px}
 </style></head><body><main class="wrap">
 <header><div class="lead"><div class="mark">🏈</div><div><h1>Sunday Funday <span style="color:#24e7c5">v10</span></h1>
 <div class="hero-note">Sleeper-connected league forecasts · 50,000 simulations · Championship + Toilet Bowl</div></div></div>
@@ -3851,6 +3852,9 @@ function fxShameList(){const out=[];
  for(const h of historySeasons){const id=fxSeasonLast(h);if(id!=null)out.push({year:h.year,name:h.names?.[id]||fxTeamById(id)?.name||'Roster '+id})}
  if(source==='sleeper'&&leagueInfo&&calendarNflWeek()>regularWeeks+2){const d=seasonData(leagueInfo,weekly,regularWeeks);d.post={};for(const w of [regularWeeks+1,regularWeeks+2]){const m={};for(const e of weekly[w]||[]){const s_=cleanScore(e);if(s_)m[e.roster_id]=s_}d.post[w]=m}const id=fxSeasonLast(d);if(id!=null)out.push({year:String(leagueInfo.season),name:fxTeamById(id)?.name||'?'})}
  return out.sort((a,b)=>Number(b.year)-Number(a.year))}
+/* A punishment shared by link (?punishment=…) is saved on this device, then removed from the address. */
+function fxImportPunishment(){try{const q=new URLSearchParams(location.search),v=q.get('punishment');if(!v)return;store('sf_v11_punishment_'+fxLeague(),v.trim().slice(0,240));q.delete('punishment');
+ history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);setTimeout(()=>showCopyToast('Toilet Bowl punishment saved ✓'),1500)}catch(_){}}
 function fxToiletDeadline(){return Date.UTC(2026,8,8,12)+(regularWeeks+2)*7*86400000}
 function fxTickCountdown(){const n=el('fxCountdown');if(!n)return;const ms=fxToiletDeadline()-Date.now();if(ms<=0){n.innerHTML='<b>Decided</b><small>The Toilet Bowl is over</small>';return}
  const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),s_=Math.floor(ms%60000/1000);n.innerHTML=[[d,'days'],[h,'hrs'],[m,'min'],[s_,'sec']].map(([v,l])=>'<span><b>'+String(v).padStart(2,'0')+'</b><small>'+l+'</small></span>').join('')}
@@ -3858,10 +3862,13 @@ function fxRenderShame(){
  const root=el('fxShame');if(!root)return;const key='sf_v11_punishment_'+fxLeague(),pun=String(read(key)||'');
  const hall=fxShameList(),fav=model?teams.map((t,i)=>({t,p:model.last[i]/model.sims,tb:model.toilet[i]/model.sims})).sort((a,b)=>b.p-a.p).slice(0,3):[];
  root.innerHTML='<div class="fx-shame-banner">'+(hall.length?'<span class="fx-shame-label">💩 Hall of Shame</span>'+hall.map(x=>'<span class="fx-shame-chip"><b>'+safe(x.year)+'</b> '+safe(x.name)+'</span>').join(''):'<span class="fx-shame-label">💩 Hall of Shame</span><span class="fx-shame-empty">No past losers loaded yet — load prior seasons in the Accuracy Lab to fill this in.</span>')+'</div>'+
-  '<div class="fx-shame-grid"><div class="fx-shame-card"><span class="fx-k">The loser must…</span><div class="fx-pun'+(pun?'':' empty')+'" id="fxPunText">'+safe(pun||'No punishment set yet. Make it a good one.')+'</div><button type="button" class="secondary" id="fxPunEdit">✏️ '+(pun?'Change':'Set')+' punishment</button><small class="fx-note">Saved on this device only.</small></div>'+
+  '<div class="fx-shame-grid"><div class="fx-shame-card"><span class="fx-k">The loser must…</span><div class="fx-pun'+(pun?'':' empty')+'" id="fxPunText">'+safe(pun||'No punishment set yet. Make it a good one.')+'</div><div class="fx-pun-acts"><button type="button" class="secondary" id="fxPunEdit">✏️ '+(pun?'Change':'Set')+' punishment</button>'+(pun?'<button type="button" class="secondary" id="fxPunShare">🔗 Share link</button>':'')+'</div><small class="fx-note">Saved on this device. Use Share link so everyone’s app shows it.</small></div>'+
   '<div class="fx-shame-card"><span class="fx-k">Toilet Bowl final decided in</span><div class="fx-count" id="fxCountdown"></div><small class="fx-note">End of NFL Week '+(regularWeeks+2)+' · '+new Date(fxToiletDeadline()).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+'</small></div>'+
   '<div class="fx-shame-card"><span class="fx-k">Most likely to lose it all</span>'+(fav.length?fav.map((x,i)=>'<div class="fx-fav'+(i===0?' top':'')+'"><span>'+(i===0?'🚽':i+1)+'</span><b>'+safe(x.t.name)+'</b><em>'+fxPct(x.p)+'</em></div>').join('')+'<small class="fx-note">Chance of finishing last after the two-round Toilet Bowl.</small>':'<p class="v10-muted">Run the forecast to see who’s in danger.</p>')+'</div></div>';
  el('fxPunEdit')?.addEventListener('click',()=>{const v=prompt('What must the Toilet Bowl loser do?',pun);if(v==null)return;store(key,v.trim().slice(0,240));fxRenderShame()});
+ el('fxPunShare')?.addEventListener('click',async()=>{const url=location.origin+location.pathname+'?tab=toilet&punishment='+encodeURIComponent(pun),text='The Sunday Funday Toilet Bowl loser must: '+pun;
+  try{if(navigator.share){await navigator.share({title:'Sunday Funday punishment',text,url});return}}catch(e){if(e?.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);showCopyToast('Link copied ✓ — paste it in the group chat')}catch(_){showCopyFallback(text+'\n'+url)}});
  fxTickCountdown();if(!fxCountdownTimer)fxCountdownTimer=setInterval(()=>{if(hqActive==='toilet')fxTickCountdown()},1000)}
 
 /* ---------- 9. lineup alarms ---------- */
@@ -4263,8 +4270,14 @@ function poDist(t,w){
 function poP(a,b,w){const da=poDist(a,w),db=poDist(b,w);if(da.final&&db.final)return da.score===db.score?.5:da.score>db.score?1:0;return clamp(normalCDF((da.mu-db.mu)/Math.max(1,Math.hypot(da.sd,db.sd))),.001,.999)}
 function poGame(a,b,w){const da=poDist(a,w),db=poDist(b,w),p=poP(a,b,w),final=!!(da.final&&db.final);return {a,b,w,da,db,p,final,live:!final&&(da.live||db.live),winner:final?(p>=.5?a:b):null,loser:final?(p>=.5?b:a):null}}
 /* Exact title / last-place odds from the game probabilities. */
+/* Toilet Bowl round-1 pairs from Sleeper's losers bracket when its first round covers
+ * exactly the bottom four, otherwise 7v10 and 8v9 by standings. */
+function poToiletPairs(seeds){const bottom=new Set(seeds.slice(6).map(t=>t.id)),f=id=>teams.find(t=>t.id===id);
+ const lb=(realBrackets.losers||[]).filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number'&&bottom.has(m.t1)&&bottom.has(m.t2));
+ if(lb.length===2&&new Set(lb.flatMap(m=>[m.t1,m.t2])).size===4)return lb.map(m=>[f(m.t1),f(m.t2)]);
+ return [[seeds[6],seeds[9]],[seeds[7],seeds[8]]]}
 function poBracket(){
- const seeds=poSeeds(),w1=PO_W1(),w2=PO_W2(),semis=poSemis(seeds).map(([a,b])=>poGame(a,b,w1)),toilet=[poGame(seeds[6],seeds[9],w1),poGame(seeds[7],seeds[8],w1)];
+ const seeds=poSeeds(),w1=PO_W1(),w2=PO_W2(),semis=poSemis(seeds).map(([a,b])=>poGame(a,b,w1)),toilet=poToiletPairs(seeds).map(([a,b])=>poGame(a,b,w1));
  const champ=new Map(),last=new Map(),side=(g,x)=>x===g.a?g.p:1-g.p;
  for(const [g,o] of [[semis[0],semis[1]],[semis[1],semis[0]]])for(const x of [g.a,g.b]){let s=0;for(const y of [o.a,o.b])s+=side(o,y)*poP(x,y,w2);champ.set(x.id,side(g,x)*s)}
  for(const [g,o] of [[toilet[0],toilet[1]],[toilet[1],toilet[0]]])for(const x of [g.a,g.b]){let s=0;for(const y of [o.a,o.b])s+=(1-side(o,y))*(1-poP(x,y,w2));last.set(x.id,(1-side(g,x))*s)}
@@ -4389,6 +4402,7 @@ function fxInit(){
  el('fxWhatIf')?.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const k=b.dataset.pick,t=Number(b.dataset.team);if(fxPicks[k]===t)delete fxPicks[k];else fxPicks[k]=t;fxRenderWhatIf()});
  el('rzFantasyBoard')?.addEventListener('click',e=>{const lg=e.target.closest('[data-log]');if(lg){e.preventDefault();const k=lg.dataset.log;if(fxLogOpen.has(k))fxLogOpen.delete(k);else fxLogOpen.add(k);rzFanKey='';rzRenderFantasy();return}const b=e.target.closest('[data-share]');if(b){e.preventDefault();fxShareMatchup(b.dataset.share)}});
  el('fxBgBtn')?.addEventListener('click',fxToggleBg);el('rzFocus')?.addEventListener('click',e=>{const b=e.target.closest('[data-clip]');if(b)rzPlayClip(b.dataset.game,b.dataset.clip)});fxBgLabel();
+ fxImportPunishment();
  el('fxSoundBtn')?.addEventListener('click',()=>{fxSound=!fxSound;store(FX_SOUND_KEY,fxSound);fxSoundLabel();if(fxSound){fxChime('')}});fxSoundLabel();
  const oldTab=hqTab;hqTab=function(tab){oldTab(tab);fxOnTab(tab);sfLiveBarRender()};
  el('hqnav')?.insertAdjacentHTML('afterend','<button type="button" id="sfLiveBar" class="sf-livebar" hidden aria-live="polite" title="Open the live forecast"><span class="dot" aria-hidden="true"></span><b class="wk">LIVE</b><span class="st"></span><span class="hint">Odds update automatically as points are scored</span><span class="prog" aria-hidden="true"><i></i></span></button>');
