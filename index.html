@@ -2112,7 +2112,7 @@ function startSimulation(){
  }
  if(busy)return;busy=true;el('runBtn').disabled=true;el('runBtn').textContent='Running…';
  requestAnimationFrame(()=>setTimeout(()=>{
-  try{model=simulate();renderForecast();renderMatrix();el('simCard').textContent=model.sims.toLocaleString('en-GB');
+  try{model=simulate();poSyncModel();renderForecast();renderMatrix();el('simCard').textContent=model.sims.toLocaleString('en-GB');
    if(source==='sleeper')status('✓ Synced Sleeper data. Monte Carlo model updated with <b>'+model.sims.toLocaleString('en-GB')+' simulated seasons</b>, confirmed standings'+(model.squadSignal?.ready?', and a coverage-checked current-squad projection blend.':'. Current-squad projection coverage was incomplete, so the PF/Max PF base model was retained.'),'ok');
    else status('Offline v5 forecast. This is a <b>historical snapshot, not live standings</b>. Sync Sleeper to update all rosters, standings and future fixtures.','warn');
   }catch(e){model=null;el('forecastTable').querySelector('tbody').innerHTML='<tr><td colspan="9" style="text-align:left">Forecast paused: '+safe(e.message)+'</td></tr>';status('Model paused: '+safe(e.message),'error');}
@@ -2139,7 +2139,7 @@ function updateForecastFreshness(){
   target.textContent='Sleeper synced '+new Date(stamp).toLocaleString('en-GB')+' · Forecast covers 10 teams after Week '+completedWeeks+'. Positions are estimates, not confirmed brackets.';
  }
 }
-function renderForecast(){updateForecastFreshness();if(!model)return;const rows=teams.map((t,i)=>({t,i,current:model.cur[i],projReg:model.projReg[i],expWins:model.expWins[i],playoff:model.playoff[i]/model.sims,
+function renderForecast(){updateForecastFreshness();if(!model)return;poSyncModel();const rows=teams.map((t,i)=>({t,i,current:model.cur[i],projReg:model.projReg[i],expWins:model.expWins[i],playoff:model.playoff[i]/model.sims,
  toilet:model.toilet[i]/model.sims,champ:model.champ[i]/model.sims,last:model.last[i]/model.sims,projFinal:model.projFinal[i],expFinal:model.expFinish[i]}));
  const {key,dir}=sortState,fac=dir==='asc'?1:-1;
  rows.sort((a,b)=>key==='name'?fac*a.t.name.localeCompare(b.t.name):fac*((a[key]??0)-(b[key]??0))||a.t.name.localeCompare(b.t.name));
@@ -3140,7 +3140,7 @@ function renderHQMatchups(){
 }
 const v9RenderForecast=renderForecast;renderForecast=function(){hqWeeklyProjectionCache.clear();v9RenderForecast();sfTween(el('forecastTable'),'tbl');renderSchedule();renderHQ();renderMatchups()};
 const v9RenderAll=renderAll;renderAll=function(){v9RenderAll();renderHQ()};
-const v9RenderMatchups=renderMatchups;renderMatchups=function(){fxRecordSwings();fxRecordScoring();setTimeout(fxMaybeLiveForecast,0);v9RenderMatchups();renderHQMatchups();rzUpdateFantasyStamp();rzRenderFantasy();if(hqActive==='rosters')fxRenderAlarms();if(hqActive==='records')fxRenderAwards();if(hqActive==='games')sfRenderLeague();if(hqActive==='playoffs')poRender()};
+const v9RenderMatchups=renderMatchups;renderMatchups=function(){poSyncModel();fxRecordSwings();fxRecordScoring();setTimeout(fxMaybeLiveForecast,0);v9RenderMatchups();renderHQMatchups();rzUpdateFantasyStamp();rzRenderFantasy();if(hqActive==='rosters')fxRenderAlarms();if(hqActive==='records')fxRenderAwards();if(hqActive==='games')sfRenderLeague();if(hqActive==='playoffs')poRender()};
 
 
 const hqOldHydrate=hydrate;hydrate=function(...args){hqPlayerCache.clear();hqWeeklyProjectionCache.clear();weeklyProjectionCache={};weeklyProjectionFetches={};return hqOldHydrate(...args)};
@@ -4239,7 +4239,7 @@ function fxLiveSignature(){const d=fxLiveWeekDist();return d?Object.entries(d.by
 function fxMaybeLiveForecast(){
  if(source!=='sleeper'||busy||!model||fxLiveRunning)return;const sig=fxLiveSignature();if(!sig||sig===fxLiveSig)return;
  const wait=clamp(fxLiveDur*15,5000,20000)-(Date.now()-fxLiveRunAt);if(wait>0){if(!fxLiveTimer)fxLiveTimer=setTimeout(()=>{fxLiveTimer=null;fxMaybeLiveForecast()},wait);return}
- fxLiveRunning=true;sfLiveBusy='Updating odds…';sfLiveBarRender();setTimeout(()=>{const t0=performance.now();try{const sigNow=fxLiveSignature();if(!sigNow)return;const m=simulate({sims:Number(el('simCount')?.value)||50000});m.liveAt=Date.now();model=m;fxLiveSig=sigNow;fxLiveRunAt=Date.now();
+ fxLiveRunning=true;sfLiveBusy='Updating odds…';sfLiveBarRender();setTimeout(()=>{const t0=performance.now();try{const sigNow=fxLiveSignature();if(!sigNow)return;const m=simulate({sims:Number(el('simCount')?.value)||50000});m.liveAt=Date.now();model=m;poSyncModel();fxLiveSig=sigNow;fxLiveRunAt=Date.now();
    renderForecast();renderMatrix();sfFlashUpdate();const c=el('simCard');if(c)c.textContent=m.sims.toLocaleString('en-GB')}catch(e){console.warn('Live forecast skipped',e)}finally{fxLiveDur=performance.now()-t0;fxLiveRunning=false;sfLiveBusy='';sfLiveBarRender()}},0)}
 setInterval(()=>{if(document.hidden||hqActive==='games'||source!=='sleeper'||busy)return;if(rzWeek<completedWeeks+1||rzWeek>regularWeeks+2)return;if(rzGames.length&&!rzLiveMode())return;
  sfLiveBusy='Checking scores…';sfLiveBarRender();sfLiveKick(12000);
@@ -4255,7 +4255,10 @@ const PO_W1=()=>regularWeeks+1,PO_W2=()=>regularWeeks+2;
 function poIsPlayoffs(){return source==='sleeper'&&teams.length===10&&(completedWeeks>=regularWeeks||calendarNflWeek()>=regularWeeks)}
 /* In the final regular-season week the bracket is shown as projected from the current standings. */
 function poProjected(){return completedWeeks<regularWeeks}
-function poSeeds(){return currentOrder().map(i=>teams[i])}
+/* Projected mode seeds by the Forecast's projected regular-season rank so both tabs agree. */
+/* Once the bracket is locked, the Forecast's title/last odds use the exact live bracket odds from the Playoffs tab. */
+function poSyncModel(){try{if(!model||!poIsPlayoffs()||poProjected())return;const B=poBracket();teams.forEach((t,i)=>{model.champ[i]=(B.champ.get(t.id)||0)*model.sims;model.last[i]=(B.last.get(t.id)||0)*model.sims})}catch(e){}}
+function poSeeds(){if(poProjected()&&model?.projReg)return teams.map((t,i)=>i).sort((a,b)=>model.projReg[a]-model.projReg[b]).map(i=>teams[i]);return currentOrder().map(i=>teams[i])}
 function poScore(t,w){const e=(weekly[w]||[]).find(x=>Number(x.roster_id)===Number(t.id));return e?cleanScore(e):null}
 /* Semi-final pairs from Sleeper's bracket when published, otherwise 1v4 and 2v3. */
 function poSemis(seeds){const wb=(realBrackets.winners||[]).filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number');
@@ -4284,6 +4287,8 @@ function poBracket(){
  for(const [g,o] of [[semis[0],semis[1]],[semis[1],semis[0]]])for(const x of [g.a,g.b]){let s=0;for(const y of [o.a,o.b])s+=side(o,y)*poP(x,y,w2);champ.set(x.id,side(g,x)*s)}
  for(const [g,o] of [[toilet[0],toilet[1]],[toilet[1],toilet[0]]])for(const x of [g.a,g.b]){let s=0;for(const y of [o.a,o.b])s+=(1-side(o,y))*(1-poP(x,y,w2));last.set(x.id,(1-side(g,x))*s)}
  const known=gs=>gs.every(g=>g.final),fin=known(semis)?poGame(semis[0].winner,semis[1].winner,w2):null,third=known(semis)?poGame(semis[0].loser,semis[1].loser,w2):null;
+ /* Before seeds lock, title/last odds come straight from the Forecast simulation (which covers every possible Week 15 outcome). */
+ if(poProjected()&&model?.sims){champ.clear();last.clear();teams.forEach((t,i)=>{champ.set(t.id,model.champ[i]/model.sims);last.set(t.id,model.last[i]/model.sims)})}
  const tfin=known(toilet)?poGame(toilet[0].loser,toilet[1].loser,w2):null,seventh=known(toilet)?poGame(toilet[0].winner,toilet[1].winner,w2):null;
  return {seeds,semis,toilet,fin,third,tfin,seventh,champ,last,round:calendarNflWeek()<=w1?1:calendarNflWeek()<=w2?2:3,champion:fin?.final?fin.winner:null,runnerUp:fin?.final?fin.loser:null,loser:tfin?.final?tfin.loser:null}}
 
@@ -4404,8 +4409,8 @@ function poSharePreview(g,label,seedOf){const {a,b}=g,W=1080,H=1080,{c,x}=fxCanv
  fxFooter(x,W,H);fxShareCanvas(c,'Sunday Funday '+(label||'playoff')+' preview')}
 
 /* ---------- wiring ---------- */
-function fxRenderAll(){fxRenderAlarms();poRender();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
-function fxOnTab(tab){if(tab==='playoffs')poRender();else if(tab==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}else if(tab==='toilet')fxRenderShame();else if(tab==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}else if(tab==='rosters'){fxRenderAlarms();fxRenderTradeLists()}}
+function fxRenderAll(){poSyncModel();fxRenderAlarms();poRender();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
+function fxOnTab(tab){poSyncModel();if(tab==='playoffs')poRender();else if(tab==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}else if(tab==='toilet')fxRenderShame();else if(tab==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}else if(tab==='rosters'){fxRenderAlarms();fxRenderTradeLists()}}
 function fxInit(){
  document.body.insertAdjacentHTML('beforeend','<div id="fxToasts" class="fx-toasts" aria-live="polite"></div>');
  const sec=(id,title,sub,body,extra='')=>'<section class="hqpanel fx-panel" id="'+id+'Panel"><div class="hqrow"><h3>'+title+'</h3>'+extra+'</div>'+(sub?'<p class="v10-muted fx-sub">'+sub+'</p>':'')+body+'</section>';
