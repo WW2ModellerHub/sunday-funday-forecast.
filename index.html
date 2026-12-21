@@ -4252,7 +4252,9 @@ setInterval(()=>{if(document.hidden||hqActive==='games'||source!=='sleeper'||bus
  * 7–10 (7v10, 8v9; the two losers meet and the loser finishes last).
  * ==========================================================================*/
 const PO_W1=()=>regularWeeks+1,PO_W2=()=>regularWeeks+2;
-function poIsPlayoffs(){return source==='sleeper'&&teams.length===10&&(completedWeeks>=regularWeeks||calendarNflWeek()>regularWeeks)}
+function poIsPlayoffs(){return source==='sleeper'&&teams.length===10&&(completedWeeks>=regularWeeks||calendarNflWeek()>=regularWeeks)}
+/* In the final regular-season week the bracket is shown as projected from the current standings. */
+function poProjected(){return completedWeeks<regularWeeks}
 function poSeeds(){return currentOrder().map(i=>teams[i])}
 function poScore(t,w){const e=(weekly[w]||[]).find(x=>Number(x.roster_id)===Number(t.id));return e?cleanScore(e):null}
 /* Semi-final pairs from Sleeper's bracket when published, otherwise 1v4 and 2v3. */
@@ -4325,7 +4327,7 @@ function poRender(){
  const champList=[...B.champ.entries()].map(([id,p])=>({t:fxTeamById(id),p})).sort((a,b)=>b.p-a.p),lastList=[...B.last.entries()].map(([id,p])=>({t:fxTeamById(id),p})).sort((a,b)=>b.p-a.p);
  const games=B.round===1?[[B.semis[0],'Semi-final 1'],[B.semis[1],'Semi-final 2'],[B.toilet[0],'Toilet Bowl round 1'],[B.toilet[1],'Toilet Bowl round 1']]:B.round===2?[[B.fin,'🏆 Championship final'],[B.third,'3rd-place game'],[B.tfin,'💩 Toilet Bowl final'],[B.seventh,'7th-place game']]:[];
  const active=[...new Set(games.filter(([g])=>g).flatMap(([g])=>[g.a,g.b]))];
- root.innerHTML='<section class="hqhero po-hero"><div class="eyebrow">'+(B.round===3?'Season complete':'Week '+w+' · '+(B.round===1?'Semi-finals':'Finals'))+(anyLive?' · <span class="po-livetag">● LIVE</span>':'')+'</div><h2>'+(B.champion?'🏆 '+safe(B.champion.name)+' are champions':'🏆 Sunday Funday playoffs')+'</h2><p>'+(B.champion?'And '+(B.loser?safe(B.loser.name)+' finish last 💩':'the Toilet Bowl is still being decided'):'Title and last-place odds update live as points are scored.')+'</p></section>'+
+ const proj=poProjected();root.innerHTML='<section class="hqhero po-hero"><div class="eyebrow">'+(proj?'Projected · seeds lock after Week '+regularWeeks:B.round===3?'Season complete':'Week '+w+' · '+(B.round===1?'Semi-finals':'Finals'))+(anyLive?' · <span class="po-livetag">● LIVE</span>':'')+'</div><h2>'+(B.champion?'🏆 '+safe(B.champion.name)+' are champions':'🏆 Sunday Funday playoffs')+'</h2><p>'+(proj?'The bracket if the regular season ended now. Seeds and odds update with this week’s results, and the real bracket takes over once Week '+regularWeeks+' is final.':B.champion?'And '+(B.loser?safe(B.loser.name)+' finish last 💩':'the Toilet Bowl is still being decided'):'Title and last-place odds update live as points are scored.')+'</p></section>'+
   '<section class="hqpanel"><div class="hqrow"><h3>🏆 Championship</h3><button type="button" class="secondary copy-action" id="poBracketShare">📸 Share bracket</button></div><div class="po-bracket"><div class="po-col">'+poMatch(B.semis[0],'Semi-final 1',seedOf)+poMatch(B.semis[1],'Semi-final 2',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.fin,'🏆 Final',seedOf,'final')+poMatch(B.third,'3rd place',seedOf,'small')+'</div>'+poOdds(champList,'Chance to win the title','champ')+'</div></section>'+
   '<section class="hqpanel"><div class="hqrow"><h3>💩 Toilet Bowl</h3></div><div class="po-bracket"><div class="po-col">'+poMatch(B.toilet[0],'Round 1',seedOf)+poMatch(B.toilet[1],'Round 1',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.tfin,'💩 Toilet Bowl final · loser finishes last',seedOf,'tfinal')+poMatch(B.seventh,'7th place',seedOf,'small')+'</div>'+poOdds(lastList,'Chance to finish last','last')+'</div></section>'+
   (games.length?'<section class="hqpanel"><div class="hqrow"><h3>🔍 Matchup previews · Week '+w+'</h3></div><div class="po-prevs">'+games.filter(([g])=>g).map(([g,l])=>poPreview(g,l,seedOf)).join('')+'</div></section>':'')+
@@ -4341,7 +4343,7 @@ function poShareBracket(B){
  const W=1080,H=1290,{c,x}=fxCanvas(W,H),seedOf=t=>B.seeds.indexOf(t)+1,anyLive=[...B.semis,...B.toilet,B.fin,B.third,B.tfin,B.seventh].some(g=>g?.live),w=B.round===1?PO_W1():PO_W2();
  const GOLD='#ffd34d',PINK='#ff8a9a',TEAL='#5ff7cf';
  fxText(x,'SUNDAY FUNDAY',60,86,{size:28,weight:900,color:'#24e7c5',spacing:6});fxText(x,'Playoff bracket',60,150,{size:58,weight:1000});
- fxText(x,(B.round===3?'Season complete':'Week '+w+' · '+(B.round===1?'Semi-finals':'Finals'))+(anyLive?'  ·  ● LIVE':''),60,192,{size:24,weight:800,color:anyLive?'#ffb3bd':'#8fb0c4'});
+ fxText(x,poProjected()?'Projected · if the season ended now · seeds lock after Week '+regularWeeks:(B.round===3?'Season complete':'Week '+w+' · '+(B.round===1?'Semi-finals':'Finals'))+(anyLive?'  ·  ● LIVE':''),60,192,{size:24,weight:800,color:anyLive?'#ffb3bd':'#8fb0c4'});
  // One game box: two team rows with seed, name, score and win chance (✓ once final).
  const box=(g,X,Y,Wd,label,edge,cand,mark)=>{fxBox(x,X,Y,Wd,128,16,'#0c2235',g?.live?'#ef5166':edge);fxText(x,label,X+16,Y+24,{size:15,weight:900,color:'#8fb0c4',spacing:2});
   if(g?.live)fxText(x,'● LIVE',X+Wd-16,Y+24,{size:15,weight:900,color:'#ffb3bd',align:'right'});else if(g?.final)fxText(x,'FINAL',X+Wd-16,Y+24,{size:15,weight:900,color:'#c9d9e5',align:'right'});
