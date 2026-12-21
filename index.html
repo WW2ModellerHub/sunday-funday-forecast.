@@ -1246,7 +1246,7 @@ td { padding:7px 6px; }
 .fx-panel .fx-sub{margin:0 0 10px}
 .fx-note{margin:8px 0 0;font-size:11px;color:#8fa6bb;line-height:1.45}
 .fx-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.fx-actions select,.fx-riv-pick select,.fx-trade-pick select{background:#102c44;border:1px solid #315a73;color:#e4f5ff;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px;max-width:100%}
+.fx-actions select,.fx-riv-pick select{background:#102c44;border:1px solid #315a73;color:#e4f5ff;border-radius:10px;padding:8px 10px;font-weight:800;font-size:13px;max-width:100%}
 .fx-toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:200;display:grid;gap:8px;width:min(440px,calc(100vw - 24px));pointer-events:none}
 .fx-toast{pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 12px;border-radius:14px;background:#0d2a40f2;border:1px solid #2fa994;box-shadow:0 12px 34px #000a;color:#eafffb;animation:fxIn .45s cubic-bezier(.2,1.3,.4,1);transition:opacity .6s,transform .6s}
 .fx-toast.td{border-color:#e1aa29;background:#33260af2}
@@ -1311,17 +1311,9 @@ td { padding:7px 6px; }
 .fx-alarm.sev3 em{color:#ff9daa}.fx-alarm.sev2 em{color:#ffbd4a}.fx-alarm.sev1 em{color:#ffe08a}
 .fx-alarm-clean{margin-top:10px;font-size:12px;color:#8fd9c9}
 /* trade checker */
-.fx-trade-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
-.fx-trade-pick select{width:100%}
 .fx-tlist{margin-top:8px;max-height:280px;overflow:auto;border:1px solid #21455f;border-radius:12px;background:#0a1d2e}
 .fx-tp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid #16334a;font-size:12px;cursor:pointer}.fx-tp:first-child{border-top:0}
 .fx-tp small{color:#7f9db3;font-size:10px}.fx-tp:has(input:checked){background:#0f3d37}
-.fx-trade-verdict{margin:12px 0 8px;font-size:16px}
-.fx-trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fx-trade-team{padding:12px;border-radius:13px;background:#0c2235;border:1px solid #21455f}.fx-trade-team>b{display:block;margin-bottom:6px}
-.fx-trade-rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:12px}.fx-trade-rows span{color:#7f9db3}.fx-trade-rows em{font-style:normal;text-align:right}
-.fx-trade-rows i,.fx-wi-table .up,.fx-wi-table .down,.fx-odds-head i{font-style:normal;font-weight:900}
-.fx-trade-rows i.up,.fx-wi-table .up,.fx-odds-head i.up{color:#5ff7cf}.fx-trade-rows i.down,.fx-wi-table .down,.fx-odds-head i.down{color:#ff9daa}
 /* best and worst case */
 .fx-range{display:grid}
 .fx-range-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(150px,2.6fr) 112px;gap:12px;align-items:center;padding:6px 0;font-size:12px}
@@ -1375,7 +1367,7 @@ td { padding:7px 6px; }
 .fx-mover em{font-style:normal;font-weight:900;font-size:13px;font-variant-numeric:tabular-nums}.fx-mover.up em{color:#5ff7cf}.fx-mover.down em{color:#ff9daa}.fx-od-dot{fill:#24e7c5}.fx-od-dot.now{fill:#eafffb;stroke:#0c2235;stroke-width:2;vector-effect:non-scaling-stroke}
 .fx-wi-week[open]>.fx-wi-wk{color:#73ffdb}
 @media(max-width:700px){
- .fx-wi-layout,.fx-trade-pick,.fx-trade-grid{grid-template-columns:1fr}
+ .fx-wi-layout{grid-template-columns:1fr}
  .fx-wi-picks{max-height:none}
  .fx-riv-score>div b{font-size:40px}
 }
@@ -1677,6 +1669,7 @@ td { padding:7px 6px; }
 .po-hall{display:grid;gap:4px}.po-hrow{display:grid;grid-template-columns:60px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:7px 10px;border-radius:10px;background:#0c2235;font-size:13px}.po-hrow .y{font-weight:1000;color:#ffd98a}.po-hrow.now{border:1px solid #b98f3a}
 @media(max-width:760px){.po-bracket{grid-template-columns:1fr}.po-keys{grid-template-columns:1fr}}
 .fx-pun-acts{display:flex;flex-wrap:wrap;gap:6px}
+.sf-removed{display:none!important}
 </style></head><body><main class="wrap">
 <header><div class="lead"><div class="mark">🏈</div><div><h1>Sunday Funday <span style="color:#24e7c5">v10</span></h1>
 <div class="hero-note">Sleeper-connected league forecasts · 50,000 simulations · Championship + Toilet Bowl</div></div></div>
@@ -1694,7 +1687,7 @@ td { padding:7px 6px; }
 <div class="section-intro" id="syncDetail">Sleeper sync updates rosters, results and fixtures. Current scores are provisional.</div>
 </section>
 
-<section class="panel"><div class="panel-title"><h2>🏆 Season outlook · Monte Carlo</h2><div class="actions"><button class="secondary copy-action" type="button" data-copy-target="forecastTable" data-copy-title="Season outlook">Copy image</button><button class="secondary" id="csvBtn">CSV</button></div></div>
+<section class="panel"><div class="panel-title"><h2>⚙️ Forecast settings</h2><div class="actions sf-removed"><button class="secondary copy-action" type="button" data-copy-target="forecastTable" data-copy-title="Season outlook">Copy image</button><button class="secondary" id="csvBtn">CSV</button></div></div>
 <details class="model-details" style="margin:10px 0"><summary>Advanced forecast settings</summary><div style="padding:9px 0"><div class="controls v7mode"><label class="control">Forecast engine <select id="modelMode"><option value="adaptive" selected>Adaptive · regression + team SD</option><option value="legacy">Original v6 · 70/30 and SD 20</option><option value="custom">Custom / backtest winner</option></select></label>
 <label class="control">Volatility <select id="sdMode"><option value="measured" selected>Measured by team (shrunken)</option><option value="fixed">Fixed points</option></select></label><span id="sigmaLabel" class="small">League SD: —</span></div>
 <div class="controls"><label class="control">Simulations <select id="simCount"><option value="20000">20,000</option><option value="50000" selected>50,000</option><option value="100000">100,000</option></select></label>
@@ -1703,9 +1696,9 @@ td { padding:7px 6px; }
 <label class="control">Fixed SD <input id="scoreSd" type="number" min="8" max="60" step="1" value="22"></label>
 <label class="control">Seed <input id="seed" type="number" value="20261012"></label></div>
 </div></details>
-<p class="section-intro" style="margin-top:9px"><b>Season model:</b> record, PF, relative Max PF, regression and observed weekly volatility establish each team's history. When coverage is sufficient, a separate current-squad signal blends in the projected best legal lineup over the next three weeks, so trades and waiver upgrades do not take weeks to register. Regular rank orders teams by average simulated wins; <b>Playoffs</b> and <b>Toilet</b> show how often each team reaches those brackets across 50,000 simulated seasons.</p>
+<p class="section-intro sf-removed" style="margin-top:9px"><b>Season model:</b> record, PF, relative Max PF, regression and observed weekly volatility establish each team's history. When coverage is sufficient, a separate current-squad signal blends in the projected best legal lineup over the next three weeks, so trades and waiver upgrades do not take weeks to register. Regular rank orders teams by average simulated wins; <b>Playoffs</b> and <b>Toilet</b> show how often each team reaches those brackets across 50,000 simulated seasons.</p>
 <div id="forecastFreshness" class="statusline warn" role="status" style="margin:8px 0">Waiting for fresh Sleeper data. No outdated offline forecast is being presented as current.</div>
-<div class="tablewrap"><table id="forecastTable"><thead><tr><th data-sort="name">Team</th><th data-sort="current">Current rank</th><th data-sort="projReg">Regular rank</th><th data-sort="expWins">Est. wins</th><th data-sort="playoff">Playoffs</th><th data-sort="toilet">Toilet</th><th data-sort="champ">Champion</th><th data-sort="last">💩 Last</th><th data-sort="projFinal">Final rank</th></tr></thead><tbody></tbody></table></div>
+<div class="tablewrap sf-removed"><table id="forecastTable"><thead><tr><th data-sort="name">Team</th><th data-sort="current">Current rank</th><th data-sort="projReg">Regular rank</th><th data-sort="expWins">Est. wins</th><th data-sort="playoff">Playoffs</th><th data-sort="toilet">Toilet</th><th data-sort="champ">Champion</th><th data-sort="last">💩 Last</th><th data-sort="projFinal">Final rank</th></tr></thead><tbody></tbody></table></div>
 </section>
 <section class="panel" id="accuracyLab"><div class="panel-title"><h2>🧪 Model Accuracy Lab</h2></div>
 <div class="lab-actions"><button id="labBtn" class="primary">Run backtest</button><button id="histBtn" class="secondary">Load history</button><button id="labApply" class="secondary" disabled>Apply best model</button><button id="labExport" class="secondary">CSV</button><button id="labClear" class="secondary">Clear history</button></div>
@@ -1720,9 +1713,9 @@ td { padding:7px 6px; }
 <div><div class="card-title" style="margin:15px 0 9px">Holdout calibration</div><div id="calibration"></div>
 <p class="lab-note">Best model chosen on training data; holdout results are independent.</p></div></div>
 <div class="lab-note lab-links" style="margin-top:8px">Historical weekly Max PF is estimated from available player scores. The lab tests the PF/Max PF base model only because archived pre-kickoff projection snapshots are not available for an honest current-squad backtest.</div></section>
-<section class="panel"><div class="panel-title"><h2>📊 Team scoring</h2><button class="secondary copy-action" type="button" data-copy-target="strengthTable" data-copy-title="Team scoring">Copy image</button></div>
+<section class="panel sf-removed"><div class="panel-title"><h2>📊 Team scoring</h2><button class="secondary copy-action" type="button" data-copy-target="strengthTable" data-copy-title="Team scoring">Copy image</button></div>
 <div class="tablewrap"><table id="strengthTable" class="strength-table"><thead><tr><th>Team</th><th>PF / week</th><th>Max PF / week</th><th>Lineup efficiency</th><th>Current squad</th><th>Forecast / week</th><th>Weekly SD</th><th>All-play win %</th></tr></thead><tbody></tbody></table></div><p class="section-intro" id="squadSignalNote">Current-squad projections are loading. Until verified coverage is available, the season model remains PF/Max PF based.</p></section>
-<section class="panel"><div class="panel-title"><h2>🎯 Finishing probabilities</h2><button class="secondary copy-action" type="button" data-copy-target="matrix" data-copy-title="Finishing position probabilities">Copy image</button></div><div class="tablewrap"><div class="matrix" id="matrix"></div></div></section>
+<section class="panel sf-removed"><div class="panel-title"><h2>🎯 Finishing probabilities</h2><button class="secondary copy-action" type="button" data-copy-target="matrix" data-copy-title="Finishing position probabilities">Copy image</button></div><div class="tablewrap"><div class="matrix" id="matrix"></div></div></section>
 <section class="panel"><div class="panel-title"><h2>🏟 Weekly matchup forecast</h2><div class="controls"><label class="control">Week <select id="weekSelect"></select></label><span id="weekState" class="small"></span><button class="secondary copy-action" type="button" data-copy-target="matchupCards" data-copy-title="Weekly matchups">Copy image</button></div></div>
 <div class="pairings" id="matchupCards"></div><p class="hqcaption hqclarity" id="weeklyModelNote">Single-game forecasts use the submitted starters. The season outlook separately checks the full current roster's best legal projected lineup when comparable coverage is available.</p></section>
 <section class="panel"><div class="panel-title"><h2>📅 Fixtures by week</h2><div class="btnright"><span class="small" id="scheduleStatus">Offline v5 fixtures</span><button class="secondary copy-action" type="button" data-copy-target="scheduleTable" data-copy-title="Remaining schedule">Copy image</button></div></div>
@@ -1737,7 +1730,7 @@ td { padding:7px 6px; }
 <div id="byeSummary" class="bye-summary" role="status" aria-live="polite"></div>
 <div class="tablewrap"><table id="byeTable"><thead></thead><tbody></tbody></table></div>
 <div id="byeSource" class="bye-foot"></div></section>
-<section class="panel"><div class="panel-title"><h2>🧩 Bracket intelligence</h2><span class="small" id="bracketState">Predicted bracket model</span></div>
+<section class="panel sf-removed"><div class="panel-title"><h2>🧩 Bracket intelligence</h2><span class="small" id="bracketState">Predicted bracket model</span></div>
 <div class="grid-two"><div><div class="card-title">🏆 Championship</div><div id="winnersBracket" class="note" style="margin-top:10px"></div></div><div><div class="card-title">💩 Toilet Bowl</div><div id="losersBracket" class="note" style="margin-top:10px"></div></div></div>
 </section>
 <section class="panel data-quality"><div class="panel-title"><h2>🔎 Data quality</h2></div>
@@ -3896,28 +3889,6 @@ function fxRenderAlarms(){
   (clean.length?'<div class="fx-alarm-clean">✓ All set: '+clean.map(x=>safe(x.t.name)).join(' · ')+'</div>':'');
  const head=el('hqHeadlines');if(head&&total&&!head.querySelector('.fx-home-alarm'))head.insertAdjacentHTML('afterbegin','<div class="hqheadline fx-home-alarm"><div class="emoji">🚨</div><div><b>'+total+' lineup problem'+(total===1?'':'s')+' for Week '+w+'</b><div class="detail">'+safe(bad.map(x=>x.t.name).slice(0,4).join(', '))+' · see Teams</div></div></div>')}
 
-/* ---------- 10. trade checker ---------- */
-function fxRenderTradeLists(){
- const sa=el('fxTradeA'),sb=el('fxTradeB');if(!sa||!sb)return;const opt=[...teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>'<option value="'+t.id+'">'+safe(t.name)+'</option>').join('');
- for(const s_ of [sa,sb])if(s_.dataset.h!==opt){const v=s_.value;s_.innerHTML=opt;s_.dataset.h=opt;if(v)s_.value=v}if(sa.value===sb.value&&sb.options.length>1)sb.selectedIndex=(sa.selectedIndex+1)%sb.options.length;
- for(const [s_,box] of [[sa,'fxTradeListA'],[sb,'fxTradeListB']]){const t=fxTeamById(s_.value),root=el(box);if(!root||!t)continue;if(root.dataset.team===String(t.id)&&root.children.length)continue;root.dataset.team=String(t.id);
-  root.innerHTML=rosterFor(t).filter(p=>!p.empty&&p.id!=='0').sort((a,b)=>String(a.pos).localeCompare(String(b.pos))||String(a.name).localeCompare(String(b.name))).map(p=>'<label class="fx-tp"><input type="checkbox" value="'+safe(p.id)+'"><span>'+safe(p.name)+'</span><small>'+safe([p.pos,p.nfl].filter(Boolean).join(' · '))+'</small></label>').join('')}}
-function fxLineupValue(t){if(seasonSquadSignal.ready&&seasonSquadSignal.aggregate){const x=bestProjectedRosterLineup(t,0,seasonSquadSignal.aggregate);if(x)return {v:x.score,how:'Sleeper projections'}}const v=hqBestLineup(t,0,false);return v==null?null:{v,how:'points scored so far'}}
-function fxCheckTrade(){
- const out=el('fxTradeResult'),A=fxTeamById(el('fxTradeA')?.value),B=fxTeamById(el('fxTradeB')?.value);if(!out)return;if(!model){out.innerHTML='<p class="v10-muted">Run the forecast first.</p>';return}
- if(!A||!B||A===B){out.innerHTML='<p class="v10-muted">Pick two different teams.</p>';return}
- const ga=[...document.querySelectorAll('#fxTradeListA input:checked')].map(i=>i.value),gb=[...document.querySelectorAll('#fxTradeListB input:checked')].map(i=>i.value);if(!ga.length&&!gb.length){out.innerHTML='<p class="v10-muted">Tick the players each side gives away.</p>';return}
- out.innerHTML='<p class="v10-muted">Simulating the rest of the season with and without the trade…</p>';
- setTimeout(()=>{try{const ra=rosters[A.id],rb=rosters[B.id],moved=p=>({...p,slot:'BN'});const before=[fxLineupValue(A),fxLineupValue(B)];
-  rosters[A.id]=ra.filter(p=>!ga.includes(String(p.id))).concat(rb.filter(p=>gb.includes(String(p.id))).map(moved));rosters[B.id]=rb.filter(p=>!gb.includes(String(p.id))).concat(ra.filter(p=>ga.includes(String(p.id))).map(moved));
-  let after;try{after=[fxLineupValue(A),fxLineupValue(B)]}finally{rosters[A.id]=ra;rosters[B.id]=rb}
-  if(before.some(x=>!x)||after.some(x=>!x)){out.innerHTML='<p class="v10-muted">Not enough player data to value these rosters yet.</p>';return}
-  const weight=model.squadSignal?.weight||.35,ia=teams.indexOf(A),ib=teams.indexOf(B),delta=teams.map(()=>0);delta[ia]=weight*(after[0].v-before[0].v);delta[ib]=weight*(after[1].v-before[1].v);
-  const base=simulate({sims:10000,seed:4242}),next=simulate({sims:10000,seed:4242,strengthDelta:delta}),n=base.sims;
-  const row=(t,i,b,a)=>{const po0=base.playoff[i]/n,po1=next.playoff[i]/n,ch0=base.champ[i]/n,ch1=next.champ[i]/n,d=po1-po0;return {t,d,html:'<div class="fx-trade-team"><b>'+safe(t.name)+'</b><div class="fx-trade-rows"><span>Best lineup</span><em>'+fmt(b.v,1)+' → <b>'+fmt(a.v,1)+'</b> pts/wk <i class="'+(a.v>=b.v?'up':'down')+'">'+(a.v>=b.v?'+':'')+fmt(a.v-b.v,1)+'</i></em><span>Playoffs</span><em>'+fxPct(po0)+' → <b>'+fxPct(po1)+'</b> <i class="'+(d>=0?'up':'down')+'">'+(d>=0?'+':'')+fmt(d*100,1)+'pp</i></em><span>Title</span><em>'+fxPct(ch0)+' → <b>'+fxPct(ch1)+'</b></em></div></div>'}};
-  const ra_=row(A,ia,before[0],after[0]),rb_=row(B,ib,before[1],after[1]),win=Math.abs(ra_.d-rb_.d)<.01?null:ra_.d>rb_.d?A:B;
-  out.innerHTML='<div class="fx-trade-verdict">'+(win?'🏆 <b>'+safe(win.name)+'</b> win this trade':'🤝 Pretty even trade')+'</div><div class="fx-trade-grid">'+ra_.html+rb_.html+'</div><p class="fx-note">Lineups valued with '+safe(before[0].how)+'. Odds use the season model with the same '+Math.round(weight*100)+'% current-squad weighting, so they move conservatively.</p>'}catch(e){out.innerHTML='<p class="v10-muted">Trade check failed: '+safe(e.message)+'</p>'}},30)}
-
 /* ---------- clinch scenarios ----------
  * Exact, not simulated: for each possible set of this week's results, check every
  * possible result of every later regular-season game. A team clinches under a set of
@@ -4341,7 +4312,7 @@ function poRender(){
   '<section class="hqpanel"><div class="hqrow"><h3>🏆 Championship</h3><button type="button" class="secondary copy-action" id="poBracketShare">📸 Share bracket</button></div><div class="po-bracket"><div class="po-col">'+poMatch(B.semis[0],'Semi-final 1',seedOf)+poMatch(B.semis[1],'Semi-final 2',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.fin,'🏆 Final',seedOf,'final')+poMatch(B.third,'3rd place',seedOf,'small')+'</div>'+poOdds(champList,'Chance to win the title','champ')+'</div></section>'+
   '<section class="hqpanel"><div class="hqrow"><h3>💩 Toilet Bowl</h3></div><div class="po-bracket"><div class="po-col">'+poMatch(B.toilet[0],'Round 1',seedOf)+poMatch(B.toilet[1],'Round 1',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.tfin,'💩 Toilet Bowl final · loser finishes last',seedOf,'tfinal')+poMatch(B.seventh,'7th place',seedOf,'small')+'</div>'+poOdds(lastList,'Chance to finish last','last')+'</div></section>'+
   (games.length?'<section class="hqpanel"><div class="hqrow"><h3>🔍 Matchup previews · Week '+w+'</h3></div><div class="po-prevs">'+games.filter(([g])=>g).map(([g,l])=>poPreview(g,l,seedOf)).join('')+'</div></section>':'')+
-  (active.length&&B.round<3?'<section class="hqpanel"><div class="hqrow"><h3>🚨 Playoff lineup check</h3></div><p class="v10-muted" style="margin:0 0 8px">Starters who are out, doubtful, on a bye or missing, and points left on the bench by Sleeper projections.</p><div class="po-lcs">'+active.map(t=>poLineupCheck(t,w)).join('')+'</div></section>':'')+
+  (false&&active.length&&B.round<3?'<section class="hqpanel"><div class="hqrow"><h3>🚨 Playoff lineup check</h3></div><p class="v10-muted" style="margin:0 0 8px">Starters who are out, doubtful, on a bye or missing, and points left on the bench by Sleeper projections.</p><div class="po-lcs">'+active.map(t=>poLineupCheck(t,w)).join('')+'</div></section>':'')+
   '<section class="hqpanel"><div class="hqrow"><h3>🎉 Season send-off</h3></div><div class="po-cards"><button type="button" class="po-card" id="poChampBtn"'+(B.champion?'':' disabled')+'><span>🏆</span><b>Champion poster</b><small>'+(B.champion?safe(B.champion.name):'Unlocks when the final is over')+'</small></button><button type="button" class="po-card" id="poLoserBtn"'+(B.loser?'':' disabled')+'><span>💩</span><b>Toilet Bowl loser card</b><small>'+(B.loser?safe(B.loser.name):'Unlocks when the Toilet Bowl final is over')+'</small></button><button type="button" class="po-card" id="poReviewBtn"><span>📜</span><b>Season in review</b><small>Champion, last place, luck, records and top scorer</small></button></div></section>'+
   '<section class="hqpanel"><div class="hqrow"><h3>🏛 Hall of Champions</h3></div>'+(()=>{const h=poChampions();return h.length?'<div class="po-hall">'+h.map(x=>'<div class="po-hrow'+(x.now?' now':'')+'"><span class="y">'+safe(x.year)+'</span><span>🏆 <b>'+safe(x.champ)+'</b></span><span>💩 '+safe(x.last)+'</span></div>').join('')+'</div>':'<p class="v10-muted">Past seasons appear once they’re loaded in the Accuracy Lab (Forecast tab → Load prior seasons). This season is added when the finals are over.</p>'})()+'</section>';
  el('poBracketShare')?.addEventListener('click',()=>poShareBracket(poBracket()));el('poChampBtn')?.addEventListener('click',()=>poShareChampion(B));el('poLoserBtn')?.addEventListener('click',()=>poShareLoser(B));el('poReviewBtn')?.addEventListener('click',()=>poShareReview(B));
@@ -4414,8 +4385,8 @@ function poSharePreview(g,label,seedOf){const {a,b}=g,W=1080,H=1080,{c,x}=fxCanv
  fxFooter(x,W,H);fxShareCanvas(c,'Sunday Funday '+(label||'playoff')+' preview')}
 
 /* ---------- wiring ---------- */
-function fxRenderAll(){poSyncModel();fxRenderAlarms();poRender();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}if(hqActive==='rosters')fxRenderTradeLists()}
-function fxOnTab(tab){poSyncModel();if(tab==='playoffs')poRender();else if(tab==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}else if(tab==='toilet')fxRenderShame();else if(tab==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}else if(tab==='rosters'){fxRenderAlarms();fxRenderTradeLists()}}
+function fxRenderAll(){poSyncModel();fxRenderAlarms();poRender();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}}
+function fxOnTab(tab){poSyncModel();if(tab==='playoffs')poRender();else if(tab==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}else if(tab==='toilet')fxRenderShame();else if(tab==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}else if(tab==='rosters'){fxRenderAlarms()}}
 function fxInit(){
  document.body.insertAdjacentHTML('beforeend','<div id="fxToasts" class="fx-toasts" aria-live="polite"></div>');
  const sec=(id,title,sub,body,extra='')=>'<section class="hqpanel fx-panel" id="'+id+'Panel"><div class="hqrow"><h3>'+title+'</h3>'+extra+'</div>'+(sub?'<p class="v10-muted fx-sub">'+sub+'</p>':'')+body+'</section>';
@@ -4432,11 +4403,8 @@ function fxInit(){
   sec('fxRivalsS','⚔️ Rivalries','Head-to-head record between any two managers, across every loaded season.','<div class="fx-riv-pick"><select id="fxRivalA" aria-label="First manager"></select><span>v</span><select id="fxRivalB" aria-label="Second manager"></select></div><div id="fxRivals"></div>'));
  document.querySelector('#v9-view-toilet .hqhero')?.insertAdjacentHTML('afterend','<section class="hqpanel fx-panel" id="fxShame"></section>');
  const rv=el('v9-view-rosters');rv?.insertAdjacentHTML('afterbegin',sec('fxAlarmsS','🚨 Lineup alarms','Starters who are out, on a bye or missing — before their games kick off.','<div id="fxAlarms"></div>'));
- rv?.insertAdjacentHTML('beforeend',sec('fxTradeS','🔁 Trade checker','Tick the players each team gives away to see how the trade changes lineups and odds.','<div class="fx-trade-pick"><div><select id="fxTradeA" aria-label="First team"></select><div class="fx-tlist" id="fxTradeListA"></div></div><div><select id="fxTradeB" aria-label="Second team"></select><div class="fx-tlist" id="fxTradeListB"></div></div></div><button type="button" class="primary" id="fxTradeBtn">Check trade</button><div id="fxTradeResult"></div>'));
  el('fxAwardsWeek')?.addEventListener('change',e=>{fxAwardsWeek=Number(e.target.value);fxRenderAwards()});el('fxRecapBtn')?.addEventListener('click',fxShareRecap);el('fxOddsShare')?.addEventListener('click',fxShareOdds);el('fxPlayoffShare')?.addEventListener('click',fxSharePlayoff);el('fxLuckShare')?.addEventListener('click',fxShareLuck);
  for(const id of ['fxRivalA','fxRivalB'])el(id)?.addEventListener('change',fxRenderRivals);
- for(const [s_,box] of [['fxTradeA','fxTradeListA'],['fxTradeB','fxTradeListB']])el(s_)?.addEventListener('change',()=>{el(box).dataset.team='';fxRenderTradeLists();el('fxTradeResult').innerHTML=''});
- el('fxTradeBtn')?.addEventListener('click',fxCheckTrade);
  el('fxWhatIf')?.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const k=b.dataset.pick,t=Number(b.dataset.team);if(fxPicks[k]===t)delete fxPicks[k];else fxPicks[k]=t;fxRenderWhatIf()});
  el('rzFantasyBoard')?.addEventListener('click',e=>{const lg=e.target.closest('[data-log]');if(lg){e.preventDefault();const k=lg.dataset.log;if(fxLogOpen.has(k))fxLogOpen.delete(k);else fxLogOpen.add(k);rzFanKey='';rzRenderFantasy();return}const b=e.target.closest('[data-share]');if(b){e.preventDefault();fxShareMatchup(b.dataset.share)}});
  el('fxBgBtn')?.addEventListener('click',fxToggleBg);el('rzFocus')?.addEventListener('click',e=>{const b=e.target.closest('[data-clip]');if(b)rzPlayClip(b.dataset.game,b.dataset.clip)});fxBgLabel();
@@ -4452,14 +4420,14 @@ function fxInit(){
  * pair up side by side and RedZone splits into a main column and a sticky side column. */
 const SF_WIDE=window.matchMedia?window.matchMedia('(min-width:1500px)'):null;
 function sfWideSetup(){
- const half=[el('hqPowerTable')?.closest('section'),el('v9-connection'),el('v10Playoff')?.closest('section'),el('v10Wins')?.closest('section'),el('fxRangeSPanel'),el('fxClinchSPanel'),el('v10Spotlight')?.closest('section'),el('fxTradeSPanel'),el('hqToiletTable')?.closest('section'),el('winnersBracket')?.closest('section'),el('fxAwardsSPanel'),el('fxRivalsSPanel')];
+ const half=[el('hqPowerTable')?.closest('section'),el('v9-connection'),el('v10Playoff')?.closest('section'),el('v10Wins')?.closest('section'),el('fxRangeSPanel'),el('fxClinchSPanel'),el('hqToiletTable')?.closest('section'),el('winnersBracket')?.closest('section'),el('fxAwardsSPanel'),el('fxRivalsSPanel')];
  half.forEach(n=>n?.classList.add('sf-half'));
  for(const id of ['v9-view-home','v9-view-forecast','v9-view-rosters','v9-view-toilet','v9-view-records'])el(id)?.classList.add('sf-wide');
  // Grid order: keep each pair together without changing the phone order.
  const order=(view,list)=>{const kids=[...(el(view)?.children||[])];kids.forEach((k,i)=>k.style.order=String(100+i));list.forEach((n,i)=>{if(n)n.style.order=String(i+1)})};
  order('v9-view-forecast',[el('v10Playoff')?.closest('section'),el('v10Wins')?.closest('section'),el('fxRangeSPanel'),el('fxClinchSPanel'),el('fxScenSPanel'),el('fxRunInSPanel'),el('fxWhatIfSPanel'),el('fxOddsSPanel')]);
  order('v9-view-records',[document.querySelector('#v9-view-records .hqhero'),el('fxAwardsSPanel'),el('fxRivalsSPanel'),el('fxLuckSPanel')]);
- order('v9-view-rosters',[el('fxAlarmsSPanel'),el('v10Spotlight')?.closest('section'),el('fxTradeSPanel')]);
+ order('v9-view-rosters',[el('fxAlarmsSPanel'),el('v10Spotlight')?.closest('section')]);
  sfLayoutRZ();SF_WIDE?.addEventListener?.('change',sfLayoutRZ);
 }
 function sfLayoutRZ(){
