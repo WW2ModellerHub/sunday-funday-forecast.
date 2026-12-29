@@ -2059,6 +2059,18 @@ function simulate(opts={}){
  const playoff=new Float64Array(n),toilet=new Float64Array(n),champ=new Float64Array(n),last=new Float64Array(n),expectedWins=new Float64Array(n),expectedPF=new Float64Array(n);
  const winBins=regularWeeks+2,winHist=Array.from({length:n},()=>new Uint32Array(winBins)),poHist=Array.from({length:n},()=>new Uint32Array(winBins));
  function game(a,b){const x=Math.max(0,strength[a]+gaussian(rng)*sigma[a]),y=Math.max(0,strength[b]+gaussian(rng)*sigma[b]);return x>=y?a:b}
+ /* Playoff games already played use the real result (same rule as the Playoffs tab: week over and both scores in). */
+ /* Playoff games already played use the real result: Sleeper's bracket winner if set, else the final scores once the week is over. */
+ const idxOf=rid=>teams.findIndex(t=>Number(t.id)===Number(rid)),brk=completedWeeks>=regularWeeks?[...(realBrackets.winners||[]),...(realBrackets.losers||[])]:[];
+ const poScoreIdx=(w,i)=>{const e=(weekly[w]||[]).find(x=>Number(x.roster_id)===Number(teams[i]?.id));return e?cleanScore(e):null};
+ const poDone=(w,a,b)=>{const m=brk.find(m=>typeof m.t1==='number'&&typeof m.t2==='number'&&new Set([idxOf(m.t1),idxOf(m.t2)]).size===2&&[idxOf(m.t1),idxOf(m.t2)].every(i=>i===a||i===b));
+  if(m&&typeof m.w==='number'){const i=idxOf(m.w);if(i===a||i===b)return i}
+  if(calendarNflWeek()<=w)return null;const x=poScoreIdx(w,a),y=poScoreIdx(w,b);return x>0&&y>0?(x>=y?a:b):null};
+ /* Round-one pairs as Sleeper's bracket sets them (e.g. a 7v8 Toilet Bowl), else the default 1v4/2v3 and 7v10/8v9. */
+ const pairCache=new Map(),realPairs=g=>{const k=g.join();if(pairCache.has(k))return pairCache.get(k);
+  const ms=brk.filter(m=>m.r===1&&typeof m.t1==='number'&&typeof m.t2==='number').map(m=>[idxOf(m.t1),idxOf(m.t2)]).filter(p=>p.every(i=>g.includes(i)));
+  const r=ms.length===2&&new Set(ms.flat()).size===4?ms:null;pairCache.set(k,r);return r};
+ const pgame=(a,b,w)=>poDone(w,a,b)??game(a,b);
  for(let s=0;s<sims;s++){
   const wins=teams.map(t=>t.w),PF=teams.map(t=>t.pf);
   for(const week of weeks)for(const [a,b] of week.games){
@@ -2076,13 +2088,13 @@ function simulate(opts={}){
   for(let i=0;i<n;i++){expectedWins[i]+=wins[i];expectedPF[i]+=PF[i];winHist[i][Math.min(winBins-1,wins[i])]++}
   for(let k=0;k<4;k++){playoff[order[k]]++;poHist[order[k]][Math.min(winBins-1,wins[order[k]])]++}
   for(let k=6;k<10;k++)toilet[order[k]]++;
-  const [a,b,c,d]=order,first=game(a,d),firstLose=first===a?d:a,second=game(b,c),secondLose=second===b?c:b;
-  const winner=game(first,second),runner=winner===first?second:first;
-  const third=game(firstLose,secondLose),fourth=third===firstLose?secondLose:firstLose;
+  const W1=regularWeeks+1,W2=regularWeeks+2,sp=realPairs(order.slice(0,4)),[a,d]=sp?sp[0]:[order[0],order[3]],[b,c]=sp?sp[1]:[order[1],order[2]],first=pgame(a,d,W1),firstLose=first===a?d:a,second=pgame(b,c,W1),secondLose=second===b?c:b;
+  const winner=pgame(first,second,W2),runner=winner===first?second:first;
+  const third=pgame(firstLose,secondLose,W2),fourth=third===firstLose?secondLose:firstLose;
   finish[winner][0]++;finish[runner][1]++;finish[third][2]++;finish[fourth][3]++;champ[winner]++;
   finish[order[4]][4]++;finish[order[5]][5]++;
-  const [e,f,g,h]=order.slice(6),x=game(e,h),lx=x===e?h:e,y=game(f,g),ly=y===f?g:f;
-  const seventh=game(x,y),eighth=seventh===x?y:x,ninth=game(lx,ly),tenth=ninth===lx?ly:lx;
+  const tp=realPairs(order.slice(6)),[e,h]=tp?tp[0]:[order[6],order[9]],[f,g]=tp?tp[1]:[order[7],order[8]],x=pgame(e,h,W1),lx=x===e?h:e,y=pgame(f,g,W1),ly=y===f?g:f;
+  const seventh=pgame(x,y,W2),eighth=seventh===x?y:x,ninth=pgame(lx,ly,W2),tenth=ninth===lx?ly:lx;
   finish[seventh][6]++;finish[eighth][7]++;finish[ninth][8]++;finish[tenth][9]++;last[tenth]++;
  }
  const expWins=Array.from(expectedWins,x=>x/sims),expPF=Array.from(expectedPF,x=>x/sims);
@@ -2993,6 +3005,11 @@ function hqProbability(a,b,w){
 }
 function hqCurrentFixtures(w){const games=scheduleFor(w).games;return games.map(([a,b])=>({a,b,p:hqProbability(a,b,w)}));}
 function hqWeekLabel(){return Math.min(regularWeeks,Math.max(1,currentWeek));}
+/* A week is over once Sleeper has it in the standings or the NFL calendar has moved past it. */
+function sfWeekDone(w){return w<=completedWeeks||calendarNflWeek()>w}
+/* The fantasy week being played now, including the two playoff weeks. */
+function sfWeekNow(){return clamp(Math.max(currentWeek,calendarNflWeek(),completedWeeks+1),1,regularWeeks+2)}
+function sfPlayoffsLocked(){return typeof poIsPlayoffs==='function'&&poIsPlayoffs()&&!poProjected()}
 function hqPct(v){return Number.isFinite(v)?Math.round(v*100)+'%':'—'}
 function hqItem(tag,head,details){return `<div class="hqheadline"><div class="emoji">${tag}</div><div><b>${safe(head)}</b><div class="detail">${safe(details)}</div></div></div>`}
 function hqRoundCard(icon,label,value,detail){return `<div class="hqroundstat" role="listitem"><span class="hqround-label">${safe(icon+' '+label)}</span><strong>${safe(value)}</strong><small>${safe(detail)}</small></div>`}
@@ -3053,7 +3070,7 @@ function renderHQ(){
  const king=[...all].sort((a,b)=>b.ch-a.ch)[0],last=[...all].sort((a,b)=>b.lp-a.lp)[0];
  const highest=[...all].sort((a,b)=>b.str-a.str)[0];
  const closestTitle=[...all].sort((a,b)=>b.po-a.po)[0];
- el('hqGreeting').textContent=synced?'Week '+hqWeekLabel()+' — Sunday Funday':'League preview — sync for live standings';
+ el('hqGreeting').textContent=synced?(sfPlayoffsLocked()?(sfWeekDone(PO_W2())?'Season complete — Sunday Funday':'Week '+sfWeekNow()+' · '+(sfWeekNow()===PO_W1()?'Semi-finals':'Finals')+' — Sunday Funday'):'Week '+hqWeekLabel()+' — Sunday Funday'):'League preview — sync for live standings';
  const squadActive=model.squadSignal?.ready&&el('modelMode')?.value!=='legacy';
  el('hqIntro').textContent=model.sims.toLocaleString('en-GB')+'-season probabilities · '+completedWeeks+' completed weeks · '+teams.length+' fantasy teams'+(squadActive?' · current-squad blend '+Math.round((model.squadSignal.weight||0)*100)+'%':' · PF/Max PF base');
  const cells=[['Title favourite',king.t.name,hqPct(king.ch)+' championship probability'],['Most at risk',last.t.name,hqPct(last.lp)+' to finish last'],['Highest scoring forecast',highest.t.name,fmt(highest.str,1)+' pts / week'],['Playoff favourite',closestTitle.t.name,hqPct(closestTitle.po)+' chance of top four']];
@@ -3065,7 +3082,12 @@ function renderHQ(){
  const cards=[];
  if(synced&&fortunate&&fortunate.delta>.05)cards.push(hqItem('🍀',fortunate.team.name+' has been most fortunate','+'+fmt(fortunate.delta,1)+' wins compared with all-play expectation across '+fortunate.weeks+' verified weeks'));
  if(synced&&toughLuck&&toughLuck.delta<-.05)cards.push(hqItem('🌧️',toughLuck.team.name+' has had the toughest luck',fmt(Math.abs(toughLuck.delta),1)+' fewer wins than all-play expectation across '+toughLuck.weeks+' verified weeks'));
- if(close)cards.push(hqItem('⚔️',close.a+' v '+close.b,'Closest Week '+week+' season-strength baseline: '+hqPct(close.p)+' / '+hqPct(1-close.p)+' · open RedZone for player-level weekly projections'));
+ if(synced&&sfPlayoffsLocked()){const B=poBracket(),g=B.fin||B.semis.find(x=>!x.final),tg=B.tfin||B.toilet.find(x=>!x.final);
+  if(B.champion)cards.push(hqItem('🏆',B.champion.name+' are champions',B.runnerUp?'Beat '+B.runnerUp.name+' in the final · see the Playoffs tab':'See the Playoffs tab'));
+  else if(g)cards.push(hqItem('🏆',g.a.name+' v '+g.b.name,(B.fin?'Championship final':'Semi-final')+(g.live?' · live':'')+': '+fxPct(g.p)+' / '+fxPct(1-g.p)+' · see the Playoffs tab'));
+  if(B.loser)cards.push(hqItem('💩',B.loser.name+' finish last','Lost the Toilet Bowl final · see the Toilet tab'));
+  else if(tg)cards.push(hqItem('💩',tg.a.name+' v '+tg.b.name,(B.tfin?'Toilet Bowl final — loser finishes last':'Toilet Bowl round 1')+': '+fxPct(tg.p)+' / '+fxPct(1-tg.p)+' to win'))}
+ else if(close)cards.push(hqItem('⚔️',close.a+' v '+close.b,'Closest Week '+week+' season-strength baseline: '+hqPct(close.p)+' / '+hqPct(1-close.p)+' · open RedZone for player-level weekly projections'));
  else cards.push(hqItem('📅','Upcoming fixtures','Sync Sleeper for verified pairings'));
  const byes=nflByes[week]||[];if(byes.length)cards.push(hqItem('✈️','NFL Week '+week+' byes',byes.join(', ')));
  el('hqHeadlines').innerHTML=cards.join('');
@@ -3783,7 +3805,9 @@ function fxShareMatchup(key){
 /* ---------- 4 + 5. weekly awards and the recap card ---------- */
 function fxWeekAwards(w){
  const data=weekly[w]||[],slots=activeSlots(leagueInfo),rows=data.map(e=>({e,t:fxTeamById(e.roster_id),score:cleanScore(e)})).filter(r=>r.t&&r.score!=null&&r.score>0);if(rows.length<4)return null;
- const groups={};for(const r of rows)if(r.e.matchup_id!=null)(groups[r.e.matchup_id]??=[]).push(r);const pairs=Object.values(groups).filter(p=>p.length===2),winners=[],losers=[];
+ const groups={};for(const r of rows)if(r.e.matchup_id!=null)(groups[r.e.matchup_id]??=[]).push(r);let pairs=Object.values(groups).filter(p=>p.length===2);const winners=[],losers=[];
+ /* Sleeper leaves matchup_id empty in playoff weeks: take the pairs from the bracket instead. */
+ if(w>regularWeeks&&pairs.length<2&&typeof poIsPlayoffs==='function'&&poIsPlayoffs()&&!poProjected()){const B=poBracket(),gs=(w===PO_W1()?[...B.semis,...B.toilet]:[B.fin,B.third,B.tfin,B.seventh]).filter(Boolean);pairs=gs.map(g=>[rows.find(r=>r.t.id===g.a.id),rows.find(r=>r.t.id===g.b.id)]).filter(p=>p[0]&&p[1])}
  for(const [a,b] of pairs){if(a.score===b.score)continue;const wn=a.score>b.score?a:b,ls=wn===a?b:a;winners.push({...wn,opp:ls});losers.push({...ls,opp:wn})}
  const ranked=[...rows].sort((a,b)=>b.score-a.score),rank=r=>ranked.indexOf(r),out=[];
  const motw=ranked[0];out.push({icon:'👑',label:'Manager of the Week',team:motw.t.name,detail:fmt(motw.score,1)+' points — the week’s top score'});
@@ -3798,12 +3822,12 @@ function fxWeekAwards(w){
  const others=players_.filter(p=>p!==boom),withProj=others.filter(p=>Number.isFinite(p.proj)&&p.proj>=8&&p.proj-p.pts>=3),bust=withProj.length?[...withProj].sort((a,b)=>(b.proj-b.pts)-(a.proj-a.pts))[0]:(players_.some(p=>Number.isFinite(p.proj))?null:[...others].filter(p=>!['K','DEF'].includes(p.pos)).sort((a,b)=>a.pts-b.pts)[0]);
  if(bust)out.push({icon:'🧊',label:'Bust',team:bust.name,detail:fmt(bust.pts,1)+' points'+(Number.isFinite(bust.proj)&&withProj.length?' (projected '+fmt(bust.proj,1)+')':'')+' for '+bust.team});
  const margins=pairs.map(([a,b])=>({a,b,m:Math.abs(a.score-b.score)})).sort((x,y)=>x.m-y.m);
- return {awards:out,pairs:pairs.map(([a,b])=>a.score>=b.score?[a,b]:[b,a]),closest:margins[0],blowout:margins.at(-1),done:w<=completedWeeks}}
+ return {awards:out,pairs:pairs.map(([a,b])=>a.score>=b.score?[a,b]:[b,a]),closest:margins[0],blowout:margins.at(-1),done:sfWeekDone(w)}}
 function fxRenderAwards(){
- const root=el('fxAwards');if(!root)return;const sel=el('fxAwardsWeek');const maxW=Math.max(completedWeeks,(weekly[currentWeek]||[]).some(e=>(cleanScore(e)||0)>0)?currentWeek:0);
+ const root=el('fxAwards');if(!root)return;const sel=el('fxAwardsWeek');let maxW=completedWeeks;for(let w=regularWeeks+2;w>completedWeeks;w--)if((weekly[w]||[]).some(e=>(cleanScore(e)||0)>0)){maxW=w;break}
  if(source!=='sleeper'||!maxW){root.innerHTML='<p class="v10-muted">Sync Sleeper to hand out this week’s awards.</p>';if(sel)sel.innerHTML='';return}
- const opts=Array.from({length:maxW},(_,i)=>maxW-i);if(fxAwardsWeek==null||fxAwardsWeek>maxW)fxAwardsWeek=completedWeeks||maxW;
- if(sel){const html=opts.map(w=>'<option value="'+w+'">Week '+w+(w>completedWeeks?' (live)':'')+'</option>').join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=String(fxAwardsWeek)}
+ const opts=Array.from({length:maxW},(_,i)=>maxW-i);if(fxAwardsWeek==null||fxAwardsWeek>maxW)fxAwardsWeek=maxW;
+ if(sel){const html=opts.map(w=>'<option value="'+w+'">Week '+w+(w>regularWeeks?(w===PO_W1()?' · Semi-finals':' · Finals'):'')+(sfWeekDone(w)?'':' (live)')+'</option>').join('');if(sel.dataset.h!==html){sel.innerHTML=html;sel.dataset.h=html}sel.value=String(fxAwardsWeek)}
  const w=fxAwardsWeek;if(!weeklyProjectionCache[w]&&!weeklyProjectionFetches[w])fetchWeeklyProjections(w);
  const x=fxWeekAwards(w);if(!x){root.innerHTML='<p class="v10-muted">Week '+w+' scores aren’t complete yet.</p>';return}
  root.innerHTML=(x.done?'':'<p class="fx-note">Week '+w+' is still being played — these awards can change.</p>')+'<div class="fx-awards">'+x.awards.map(a=>'<div class="fx-award"><div class="fx-award-ico">'+a.icon+'</div><div><span>'+safe(a.label)+'</span><b>'+safe(a.team)+'</b><small>'+safe(a.detail)+'</small></div></div>').join('')+'</div>'+
@@ -3870,10 +3894,11 @@ function fxRenderShame(){
  fxTickCountdown();if(!fxCountdownTimer)fxCountdownTimer=setInterval(()=>{if(hqActive==='toilet')fxTickCountdown()},1000)}
 
 /* ---------- 9. lineup alarms ---------- */
-function fxAlarmWeek(){return clamp(Math.max(currentWeek,completedWeeks+1),1,18)}
+function fxAlarmWeek(){return sfWeekNow()}
 function fxAlarms(wArg){
  const w=wArg||fxAlarmWeek(),proj=weeklyProjectionCache[w]?.map||{},slots=activeSlots(leagueInfo);
- return teams.map(t=>{const items=[];lineupStartersForWeek(t,w).forEach((p,i)=>{const slot=slots[i]||p.slot||'';
+ const playing=w>regularWeeks&&sfPlayoffsLocked()?new Set(poSeeds().filter((t,k)=>k<4||k>5).map(t=>t.id)):null;
+ return teams.filter(t=>!playing||playing.has(t.id)).map(t=>{const items=[];lineupStartersForWeek(t,w).forEach((p,i)=>{const slot=slots[i]||p.slot||'';
    if(rzLastNFLWeek===w&&p.nfl){const g=rzNFLGameForTeam(p.nfl);if(g&&(rzIsLive(g)||rzState(g).includes('FINAL')))return}
    if(p.empty||p.id==='0'){items.push({sev:3,slot,name:'Empty slot',why:'Nobody is starting here'});return}
    if((nflByes[w]||[]).includes(p.nfl)){items.push({sev:3,slot,name:p.name,why:p.nfl+' are on bye'});return}
