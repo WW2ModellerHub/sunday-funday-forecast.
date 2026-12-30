@@ -1670,6 +1670,7 @@ td { padding:7px 6px; }
 @media(max-width:760px){.po-bracket{grid-template-columns:1fr}.po-keys{grid-template-columns:1fr}}
 .fx-pun-acts{display:flex;flex-wrap:wrap;gap:6px}
 .sf-removed{display:none!important}
+.po-posters{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.po-poster{margin:0;display:flex;flex-direction:column;gap:8px}.po-poster img{width:100%;height:auto;border-radius:14px;border:1px solid #21455f;display:block}
 </style></head><body><main class="wrap">
 <header><div class="lead"><div class="mark">🏈</div><div><h1>Sunday Funday <span style="color:#24e7c5">v10</span></h1>
 <div class="hero-note">Sleeper-connected league forecasts · 50,000 simulations · Championship + Toilet Bowl</div></div></div>
@@ -4335,12 +4336,13 @@ function poRender(){
  const active=[...new Set(games.filter(([g])=>g).flatMap(([g])=>[g.a,g.b]))];
  const proj=poProjected();root.innerHTML='<section class="hqhero po-hero"><div class="eyebrow">'+(proj?'Projected · seeds lock after Week '+regularWeeks:B.round===3?'Season complete':'Week '+w+' · '+(B.round===1?'Semi-finals':'Finals'))+(anyLive?' · <span class="po-livetag">● LIVE</span>':'')+'</div><h2>'+(B.champion?'🏆 '+safe(B.champion.name)+' are champions':'🏆 Sunday Funday playoffs')+'</h2><p>'+(proj?'Most likely bracket, using the same projected seeds and odds as the Forecast tab. It updates live with this week’s results, and the real bracket takes over once Week '+regularWeeks+' is final.':B.champion?'And '+(B.loser?safe(B.loser.name)+' finish last 💩':'the Toilet Bowl is still being decided'):'Title and last-place odds update live as points are scored.')+'</p></section>'+
   '<section class="hqpanel"><div class="hqrow"><h3>🏆 Championship</h3><button type="button" class="secondary copy-action" id="poBracketShare">📸 Share bracket</button></div><div class="po-bracket"><div class="po-col">'+poMatch(B.semis[0],'Semi-final 1',seedOf)+poMatch(B.semis[1],'Semi-final 2',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.fin,'🏆 Final',seedOf,'final')+poMatch(B.third,'3rd place',seedOf,'small')+'</div>'+poOdds(champList,'Chance to win the title','champ')+'</div></section>'+
-  '<section class="hqpanel"><div class="hqrow"><h3>💩 Toilet Bowl</h3></div><div class="po-bracket"><div class="po-col">'+poMatch(B.toilet[0],'Round 1',seedOf)+poMatch(B.toilet[1],'Round 1',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.tfin,'💩 Toilet Bowl final · loser finishes last',seedOf,'tfinal')+poMatch(B.seventh,'7th place',seedOf,'small')+'</div>'+poOdds(lastList,'Chance to finish last','last')+'</div></section>'+
+  '<section class="hqpanel"><div class="hqrow"><h3>💩 Toilet Bowl</h3></div><div class="po-bracket"><div class="po-col">'+poMatch(B.toilet[0],'Round 1',seedOf)+poMatch(B.toilet[1],'Round 1',seedOf)+'</div><div class="po-col po-col2">'+poMatch(B.tfin,'💩 Toilet Bowl final · loser finishes last',seedOf,'tfinal')+poMatch(B.seventh,'7th place',seedOf,'small')+'</div>'+poOdds(lastList,'Chance to finish last','last')+'</div></section>'+poPostersSection(B)+
   (games.length?'<section class="hqpanel"><div class="hqrow"><h3>🔍 Matchup previews · Week '+w+'</h3></div><div class="po-prevs">'+games.filter(([g])=>g).map(([g,l])=>poPreview(g,l,seedOf)).join('')+'</div></section>':'')+
   (false&&active.length&&B.round<3?'<section class="hqpanel"><div class="hqrow"><h3>🚨 Playoff lineup check</h3></div><p class="v10-muted" style="margin:0 0 8px">Starters who are out, doubtful, on a bye or missing, and points left on the bench by Sleeper projections.</p><div class="po-lcs">'+active.map(t=>poLineupCheck(t,w)).join('')+'</div></section>':'')+
   '<section class="hqpanel"><div class="hqrow"><h3>🎉 Season send-off</h3></div><div class="po-cards"><button type="button" class="po-card" id="poChampBtn"'+(B.champion?'':' disabled')+'><span>🏆</span><b>Champion poster</b><small>'+(B.champion?safe(B.champion.name):'Unlocks when the final is over')+'</small></button><button type="button" class="po-card" id="poLoserBtn"'+(B.loser?'':' disabled')+'><span>💩</span><b>Toilet Bowl loser card</b><small>'+(B.loser?safe(B.loser.name):'Unlocks when the Toilet Bowl final is over')+'</small></button><button type="button" class="po-card" id="poReviewBtn"><span>📜</span><b>Season in review</b><small>Champion, last place, luck, records and top scorer</small></button></div></section>'+
   '<section class="hqpanel"><div class="hqrow"><h3>🏛 Hall of Champions</h3></div>'+(()=>{const h=poChampions();return h.length?'<div class="po-hall">'+h.map(x=>'<div class="po-hrow'+(x.now?' now':'')+'"><span class="y">'+safe(x.year)+'</span><span>🏆 <b>'+safe(x.champ)+'</b></span><span>💩 '+safe(x.last)+'</span></div>').join('')+'</div>':'<p class="v10-muted">Past seasons appear once they’re loaded in the Accuracy Lab (Forecast tab → Load prior seasons). This season is added when the finals are over.</p>'})()+'</section>';
  el('poBracketShare')?.addEventListener('click',()=>poShareBracket(poBracket()));el('poChampBtn')?.addEventListener('click',()=>poShareChampion(B));el('poLoserBtn')?.addEventListener('click',()=>poShareLoser(B));el('poReviewBtn')?.addEventListener('click',()=>poShareReview(B));
+ root.querySelectorAll('[data-po-poster]').forEach(b=>b.addEventListener('click',()=>poSharePoster(b.dataset.poPoster)));
  root.querySelectorAll('[data-po-share]').forEach(x=>x.addEventListener('click',()=>{const [ia,ib]=x.dataset.poShare.split('-').map(Number),g=games.map(q=>q[0]).find(q=>q&&q.a.id===ia&&q.b.id===ib),lab=games.find(q=>q[0]===g)?.[1];if(g)poSharePreview(g,lab,seedOf)}))}
 
 /* ---------- share images ---------- */
@@ -4408,6 +4410,69 @@ function poSharePreview(g,label,seedOf){const {a,b}=g,W=1080,H=1080,{c,x}=fxCanv
  ka.forEach((p,k)=>{fxText(x,p.p.name,70,775+k*52,{size:28,weight:800,max:330});fxText(x,fmt(p.pr,1),440,775+k*52,{size:28,weight:900,color:'#5ff7cf',align:'right'})});
  kb.forEach((p,k)=>{fxText(x,p.p.name,W-70,775+k*52,{size:28,weight:800,max:330,align:'right'});fxText(x,fmt(p.pr,1),640,775+k*52,{size:28,weight:900,color:'#5ff7cf'})});
  fxFooter(x,W,H);fxShareCanvas(c,'Sunday Funday '+(label||'playoff')+' preview')}
+
+/* ---------- final posters ----------
+ * Two themed share graphics: a gold "title fight" poster for the championship final and a
+ * toilet-themed "battle for the bottom" poster for the Toilet Bowl final. Each follows the game:
+ * odds and projections before kick-off, scores while live, then the result once it is over. */
+function poWrap(x,text,maxW){const words=String(text||'').split(/\s+/).filter(Boolean),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
+/* How a team reached this game: its round-one result. */
+function poRoad(t,games){const g=games.find(g=>g&&(g.a===t||g.b===t));if(!g||!g.final)return null;const me=g.a===t?g.da:g.db,op=g.a===t?g.db:g.da;return {opp:g.a===t?g.b:g.a,my:me.score,their:op.score,won:g.winner===t}}
+function poPoster(B,kind){
+ const champ=kind==='champ',g=champ?B.fin:B.tfin;if(!g)return null;
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const ACC=champ?'#ffd34d':'#c98a4b',ACC2=champ?'#fff0b3':'#ffd9a8',DIM='#8f8a7a',seedOf=t=>B.seeds.indexOf(t)+1,season=leagueInfo?.season||'';
+ // background
+ const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,champ?'#1c1606':'#231709');bg.addColorStop(1,champ?'#050403':'#090604');x.fillStyle=bg;x.fillRect(0,0,W,H);
+ const glow=x.createRadialGradient(W/2,300,20,W/2,300,620);glow.addColorStop(0,champ?'rgba(255,211,77,.35)':'rgba(150,190,60,.22)');glow.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=glow;x.fillRect(0,0,W,H);
+ if(champ){x.save();x.translate(W/2,300);for(let k=0;k<28;k++){x.rotate(Math.PI*2/28);x.fillStyle=k%2?'rgba(255,211,77,.05)':'rgba(255,240,180,.03)';x.beginPath();x.moveTo(0,0);x.lineTo(-50,-900);x.lineTo(50,-900);x.closePath();x.fill()}x.restore();
+  for(let k=0;k<70;k++){const px=(k*137.5)%W,py=(k*89.3)%560+20,r=1+(k%3);x.fillStyle='rgba(255,226,140,'+(.15+(k%5)*.07)+')';x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill()}}
+ else{x.fillStyle='#5a3a1c';x.fillRect(0,0,W,26);for(let k=0;k<14;k++){const dx=40+k*76+(k%3)*9,dl=30+((k*53)%70);x.beginPath();x.moveTo(dx-16,20);x.quadraticCurveTo(dx-14,20+dl,dx,26+dl);x.quadraticCurveTo(dx+14,20+dl,dx+16,20);x.fill();x.beginPath();x.arc(dx,26+dl,12,0,Math.PI*2);x.fill()}
+  for(let k=0;k<18;k++){const fx_=(k*173)%W,fy=150+(k*97)%420;fxText(x,k%2?'🪰':'💨',fx_,fy,{size:26,align:'center',color:'rgba(255,255,255,.5)'})}}
+ x.fillStyle=ACC;if(champ)x.fillRect(0,0,W,10);
+ // header
+ fxText(x,'SUNDAY FUNDAY · '+season,W/2,champ?88:118,{size:26,weight:900,color:ACC,align:'center',spacing:8});
+ fxText(x,champ?'THE CHAMPIONSHIP':'THE TOILET BOWL',W/2,champ?162:192,{size:76,weight:1000,color:ACC2,align:'center',spacing:2,max:W-80,fit:true});
+ fxText(x,'Week '+g.w+' · '+(champ?'winner takes the crown':'loser finishes last'),W/2,champ?208:236,{size:28,weight:800,color:'#d8cfb8',align:'center'});
+ fxText(x,champ?'🏆':'🚽',W/2,champ?400:420,{size:champ?170:150,align:'center'});
+ // the two corners
+ const sides=[[g.a,g.da,g.p],[g.b,g.db,1-g.p]],gp=t=>Math.max(1,t.w+t.l+(t.ties||0)),road=t=>poRoad(t,champ?B.semis:B.toilet);
+ sides.forEach(([t,d,p],k)=>{const cx=k?W*3/4+10:W/4-10,won=g.final?g.winner===t:null,top=470;
+  fxBox(x,cx-240,top,480,250,26,won===false?'rgba(20,16,10,.75)':'rgba(36,28,12,.82)',won===true?ACC:won===false?'#3a3428':champ?'#6b5520':'#6b4a26');
+  if(won===true){x.lineWidth=5;x.strokeStyle=ACC;x.beginPath();x.roundRect?x.roundRect(cx-240,top,480,250,26):x.rect(cx-240,top,480,250);x.stroke()}
+  fxBox(x,cx-58,top-20,116,40,20,ACC);fxText(x,'#'+seedOf(t)+' SEED',cx,top+8,{size:19,weight:1000,color:'#1a1405',align:'center',spacing:1});
+  fxText(x,t.name,cx,top+86,{size:46,weight:1000,align:'center',max:440,fit:true,color:won===false?'#8a8372':'#ffffff'});
+  if(t.owner)fxText(x,t.owner,cx,top+122,{size:22,weight:700,align:'center',color:DIM,max:420});
+  const big=d.score!=null&&(g.live||g.final)?fmt(d.score+(g.live&&d.pending>.05?d.pending:0),1):fxPct(p),lab=g.final?(won?(champ?'CHAMPION':'SURVIVES'):(champ?'RUNNER-UP':'LAST PLACE')):g.live?'LIVE SCORE':champ?'TO WIN THE TITLE':'TO AVOID LAST';
+  fxText(x,big,cx,top+198,{size:72,weight:1000,align:'center',color:won===false?'#8a8372':champ?ACC2:(p>=.5?'#bfe58a':'#ff9daa')});
+  fxText(x,lab,cx,top+234,{size:19,weight:900,align:'center',color:won===false&&!champ?'#ff9daa':DIM,spacing:3})});
+ fxBox(x,W/2-44,550,88,88,44,g.live?'#3a0d14':'#0b0805',g.live?'#ff5c74':ACC);fxText(x,g.final?'FT':g.live?'LIVE':'VS',W/2,g.live?603:607,{size:g.live?24:34,weight:1000,align:'center',color:g.live?'#ff8a9a':ACC2});
+ // live / final banner
+ // tale of the tape
+ const rows=[['RECORD',t=>t.w+'–'+t.l],['POINTS / WEEK',t=>fmt(t.pf/gp(t),1)],['ROAD HERE',t=>{const r=road(t);return r?(r.won?'Beat ':'Lost to ')+r.opp.name+' '+fmt(r.my,1)+'–'+fmt(r.their,1):'—'}],['HEAD-TO-HEAD',t=>{const h=poH2H(g.a,g.b);return String(t===g.a?h.wa:h.wb)}],g.final?['MARGIN',t=>{const d=t===g.a?g.da:g.db,o=t===g.a?g.db:g.da,m=(d.score||0)-(o.score||0);return (m>0?'+':m<0?'−':'')+fmt(Math.abs(m),1)}]:g.live?['WIN CHANCE',t=>fxPct(t===g.a?g.p:1-g.p)]:['PROJECTED',t=>{const d=t===g.a?g.da:g.db;return d.proj!=null?fmt(d.proj,1):'—'}]];
+ const ry0=790;fxText(x,'TALE OF THE TAPE',W/2,ry0,{size:20,weight:900,color:DIM,align:'center',spacing:5});
+ rows.forEach(([lab,f],k)=>{const Y=ry0+24+k*54;fxBox(x,60,Y,W-120,46,12,k%2?'rgba(255,255,255,.03)':'rgba(255,255,255,.06)');
+  const road_=lab==='ROAD HERE';fxText(x,f(g.a),80,Y+32,{size:road_?19:26,weight:900,max:road_?360:300});fxText(x,lab,W/2,Y+30,{size:16,weight:900,color:DIM,align:'center',spacing:2});fxText(x,f(g.b),W-80,Y+32,{size:road_?19:26,weight:900,align:'right',max:road_?360:300})});
+ // what's at stake
+ const by=ry0+24+rows.length*54+22,bh=H-110-by;fxBox(x,60,by,W-120,bh,22,champ?'rgba(255,211,77,.08)':'rgba(255,138,154,.08)',champ?'#6b5520':'#7a3341');
+ if(champ){
+  if(g.final){fxText(x,'🏆 '+g.winner.name.toUpperCase(),W/2,by+62,{size:44,weight:1000,color:ACC,align:'center',max:W-180,fit:true});fxText(x,'Sunday Funday champions '+season,W/2,by+104,{size:26,weight:800,color:'#e8dcb4',align:'center'})}
+  else{fxText(x,'ON THE LINE',W/2,by+44,{size:20,weight:900,color:ACC,align:'center',spacing:5});fxText(x,'The '+season+' Sunday Funday title',W/2,by+90,{size:34,weight:900,align:'center'});
+   const prev=(typeof poChampions==='function'?poChampions():[]).filter(h=>!h.now)[0];fxText(x,prev?'Defending champion: '+prev.champ:'…and a full year of bragging rights',W/2,by+128,{size:24,weight:700,color:'#cfc3a0',align:'center',max:W-180})}}
+ else{const pun=String(read('sf_v11_punishment_'+fxLeague())||'');
+  if(g.final){fxText(x,'💩 '+g.loser.name.toUpperCase()+' FINISH LAST',W/2,by+50,{size:38,weight:1000,color:'#ff9daa',align:'center',max:W-180,fit:true})}
+  else fxText(x,'THE LOSER MUST…',W/2,by+44,{size:20,weight:900,color:'#ff9daa',align:'center',spacing:5});
+  const fs=g.final?26:30;x.font='800 '+fs+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';const lines=poWrap(x,pun?(g.final?'Must: ':'')+pun:'Punishment to be decided — set it on the Toilet tab',W-200);
+  const shown=lines.slice(0,2);if(lines.length>2)shown[1]+='…';shown.forEach((l,k)=>fxText(x,l,W/2,by+(g.final?90:88)+k*(fs+6),{size:fs,weight:800,align:'center',color:pun?'#ffe3e8':'#a99',max:W-170}))}
+ fxFooter(x,W,H);return c}
+function poSharePoster(kind){const B=poBracket(),c=poPoster(B,kind);if(c)fxShareCanvas(c,kind==='champ'?'Sunday Funday championship final':'Sunday Funday Toilet Bowl final')}
+/* In-tab previews, redrawn only when something on the poster changes. */
+const poPosterCache={};
+function poPosterImg(B,kind){const g=kind==='champ'?B.fin:B.tfin;if(!g)return '';const r=d=>[d.score,d.proj,Math.round((d.pending||0)*10)].join('/');
+ const sig=[g.a.id,g.b.id,r(g.da),r(g.db),Math.round(g.p*100),g.live,g.final,kind==='champ'?'':String(read('sf_v11_punishment_'+fxLeague())||'')].join('|');
+ if(poPosterCache[kind]?.sig!==sig){const c=poPoster(B,kind);poPosterCache[kind]={sig,url:c?c.toDataURL('image/jpeg',.82):''}}return poPosterCache[kind].url}
+function poPostersSection(B){if(!B.fin&&!B.tfin)return '';const card=(kind,title)=>{const url=poPosterImg(B,kind);return url?'<figure class="po-poster"><img src="'+url+'" alt="'+safe(title)+' poster"><button type="button" class="secondary copy-action" data-po-poster="'+kind+'">📸 Share '+safe(title)+' poster</button></figure>':''};
+ return '<section class="hqpanel"><div class="hqrow"><h3>🎨 Final graphics</h3></div><p class="v10-muted" style="margin:0 0 10px">Posters for this week’s two big games. They update with the odds, go live with the scores and show the result once it’s over.</p><div class="po-posters">'+card('champ','championship')+card('toilet','Toilet Bowl')+'</div></section>'}
 
 /* ---------- wiring ---------- */
 function fxRenderAll(){poSyncModel();fxRenderAlarms();poRender();if(hqActive==='records'){fxRenderAwards();fxRenderRivals();fxRenderLuck()}if(hqActive==='toilet')fxRenderShame();if(hqActive==='forecast'){fxRenderRange();fxRenderRunIn();fxRenderScen();fxRenderWhatIf();fxRenderClinch();fxRenderOddsSeason()}}
